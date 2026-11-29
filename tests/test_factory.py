@@ -58,3 +58,14 @@ def test_split_scenes_accepts_escaped_newline_sequences():
     expected = ["المشهد الأول", "المشهد الثاني", "المشهد الثالث"]
     assert split_scenes(r"المشهد الأول\nالمشهد الثاني\nالمشهد الثالث") == expected
     assert split_scenes("المشهد الأول\nالمشهد الثاني\nالمشهد الثالث") == expected
+
+
+
+def test_commons_search_uses_video_filter_and_english_fallbacks():
+    from factory import commons_video_queries
+
+    queries = commons_video_queries("الذكاء الاصطناعي", "يتعلم من الأخطاء")
+    assert all(query.startswith("filetype:video ") for query in queries)
+    assert "filetype:video data center" in queries
+    assert "filetype:video computer" in queries
+    assert len(queries) == len(set(queries))
