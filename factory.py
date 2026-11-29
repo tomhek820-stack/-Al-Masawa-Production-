@@ -209,7 +209,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             duration = max(0.05, int(item.get("duration", 0)) / 10_000_000)
             start = min(scene_start + offset, scene_start + scene_duration)
             end = min(start + duration, scene_start + scene_duration)
-            safe = word.replace("{", "(").replace("}", ")").replace("\\n", " ")
+            safe = word.replace("{", "(").replace("}", ")").replace("\n", " ")
             if end > start:
                 rows.append(
                     f"Dialogue: 0,{ass_timestamp(start)},{ass_timestamp(end)},Arabic,,0,0,0,,{safe}"
@@ -217,7 +217,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         scene_start += scene_duration
     if not rows:
         raise RuntimeError("Edge TTS did not return word-boundary metadata for subtitles.")
-    path.write_text(header + "\\n".join(rows) + "\\n", encoding="utf-8")
+    path.write_text(header + "\n".join(rows) + "\n", encoding="utf-8")
 
 
 def render_video(topic: str, narration: str, mode: str, output: Path) -> Path:
