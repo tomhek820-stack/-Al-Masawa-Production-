@@ -140,7 +140,7 @@ def render_project(topic: str, narration: str, mode: str, output_dir: Path) -> P
         (project / "storyboard.json").write_text(
             json.dumps(storyboard, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )
-        result = render_storyboard(project, out=project / "build" / "video.mp4", workers=2)
+        result = render_storyboard(project, out=project / "build" / "video.mp4", workers=1)
         rendered = Path(result["video"])
         if not rendered.is_file() or rendered.stat().st_size < 100_000:
             raise RuntimeError("محرك Chromium لم ينتج ملف فيديو صالحاً.")
@@ -149,8 +149,8 @@ def render_project(topic: str, narration: str, mode: str, output_dir: Path) -> P
         shutil.copy2(project / "storyboard.json", output_dir / "storyboard.json")
         (output_dir / "ATTRIBUTION.txt").write_text(
             "Visuals: original vector/UI motion graphics rendered locally by the vendored MIT Motion Studio runtime. "
-            "No internet video clips, stock footage, Wikimedia media or downloaded visual assets were used.\\n"
-            "This output is motion graphics, not photorealistic AI-generated live-action footage.\\n",
+            "No internet video clips, stock footage, Wikimedia media or downloaded visual assets were used.\n"
+            "This output is motion graphics, not photorealistic AI-generated live-action footage.\n",
             encoding="utf-8",
         )
         report = {
