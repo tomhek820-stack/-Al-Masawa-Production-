@@ -81,6 +81,7 @@ jobs:
           path: |
             output/*.mp4
             output/ATTRIBUTION.txt
+            output/storyboard.json
             output/scene-plan.json
             output/production-report.json
             output/QUALITY_REPORT.json
