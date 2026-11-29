@@ -56,5 +56,5 @@ def test_narration_file_preserves_scene_line_breaks():
 def test_split_scenes_accepts_escaped_newline_sequences():
     from factory import split_scenes
     expected = ["المشهد الأول", "المشهد الثاني", "المشهد الثالث"]
-    assert split_scenes("المشهد الأول\\nالمشهد الثاني\\nالمشهد الثالث") == expected
+    assert split_scenes(r"المشهد الأول\nالمشهد الثاني\nالمشهد الثالث") == expected
     assert split_scenes("المشهد الأول\nالمشهد الثاني\nالمشهد الثالث") == expected
