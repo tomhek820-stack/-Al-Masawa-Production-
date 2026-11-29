@@ -173,14 +173,11 @@ PlayResY: 1920
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Arabic,Noto Naskh Arabic, sixty, &H00FFFFFF,&H0000FFFF,&H00101010,&H80000000,-1,0,0,0,100,100,0,0,1,4,1,2,80,80,170,1
+Style: Arabic,Noto Naskh Arabic,60, &H00FFFFFF,&H0000FFFF,&H00101010,&H80000000,-1,0,0,0,100,100,0,0,1,4,1,2,80,80,170,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
-    header = header.replace("Noto Naskh Arabic, sixty,", "Noto Naskh Arabic, sixty,")
-    # Keep the font size numeric; the explicit string above is replaced here for readability.
-    header = header.replace("sixty", " sixty".strip())
     start = 0.0
     rows = []
     for scene, duration in zip(scenes, durations):
