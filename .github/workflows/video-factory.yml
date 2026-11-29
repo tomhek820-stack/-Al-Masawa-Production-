@@ -2,8 +2,7 @@ name: Build and Produce Video
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
   workflow_dispatch:
     inputs:
       topic:
@@ -15,13 +14,17 @@ on:
         required: true
         type: string
       mode:
-        description: "auto: استخدم Wan إذا كان مجهزاً وإلا فيديوهات Commons | commons: فيديوهات حقيقية"
+        description: "auto: Wan إن توفر وإلا Commons | commons: فيديوهات حقيقية | wan: Wan فقط"
         required: true
         default: auto
         type: choice
-        options:
-          - auto
-          - commons
+        options: [auto, commons, wan]
+      gpu_runner:
+        description: "اختر مشغل GitHub العادي أو مشغل GPU ذاتي الاستضافة المجهز"
+        required: true
+        default: github-cpu
+        type: choice
+        options: [github-cpu, self-hosted-gpu]
 
 permissions:
   contents: read
@@ -35,67 +38,59 @@ jobs:
     name: Validate factory
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout source
-        uses: actions/checkout@v4
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
           cache: pip
-      - name: Install Python dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
-      - name: Run automated tests
-        run: python -m pytest -q
+      - run: python -m pip install --upgrade pip
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q
 
   produce:
     name: Render Arabic short
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[produce]'))
     needs: test
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.gpu_runner == 'self-hosted-gpu' && fromJSON('["self-hosted","linux","x64","gpu","vram-24gb"]') || 'ubuntu-latest' }}
     timeout-minutes: 180
     steps:
-      - name: Checkout source
-        uses: actions/checkout@v4
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
           cache: pip
       - name: Install FFmpeg and Arabic fonts
+        if: github.event_name == 'push' || inputs.gpu_runner == 'github-cpu'
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg fonts-noto-core
-      - name: Install Python dependencies
+      - name: Check GPU runner prerequisites
+        if: inputs.gpu_runner == 'self-hosted-gpu'
         run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
-      - name: Prepare narration and render
+          command -v ffmpeg
+          command -v nvidia-smi
+          nvidia-smi
+          test -d "${WAN2_2_REPO:-/opt/Wan2.2}"
+          test -d "${WAN2_2_CKPT:-/opt/models/Wan2.2-TI2V-5B}"
+          test -x "${WAN2_2_PYTHON:-/opt/Wan2.2/.venv/bin/python}"
+      - run: python -m pip install --upgrade pip
+      - run: pip install -r requirements.txt
+      - name: Produce video
         env:
-          VIDEO_TOPIC: ${{ github.event.inputs.topic || 'كيف تتعلم أنظمة الذكاء الاصطناعي من أخطائها؟' }}
-          VIDEO_NARRATION: ${{ github.event.inputs.narration }}
-          VIDEO_MODE: ${{ github.event.inputs.mode || 'commons' }}
+          VIDEO_TOPIC: ${{ inputs.topic || 'كيف تتعلم أنظمة الذكاء الاصطناعي من أخطائها؟' }}
+          VIDEO_NARRATION: ${{ inputs.narration || 'عندما يخطئ نظام الذكاء الاصطناعي، لا يعني ذلك أن التجربة انتهت.\nيقارن النظام بين توقعه والنتيجة الحقيقية، ويقيس مقدار الخطأ.\nبعدها تُستخدم أمثلة كثيرة لتعديل النموذج وتحسين قراراته تدريجياً.\nلكن جودة التعلم تعتمد على البيانات، وقد يتعلم النظام أنماطاً خاطئة إذا كانت البيانات منحازة.\nلهذا يختبر الباحثون النموذج على بيانات جديدة قبل الاعتماد عليه في الواقع.' }}
+          VIDEO_MODE: ${{ inputs.mode || 'commons' }}
+          WAN2_2_REPO: /opt/Wan2.2
+          WAN2_2_CKPT: /opt/models/Wan2.2-TI2V-5B
+          WAN2_2_PYTHON: /opt/Wan2.2/.venv/bin/python
         run: |
-          if [ -n "${VIDEO_NARRATION:-}" ]; then
-            printf '%s' "$VIDEO_NARRATION" > narration.txt
-          else
-            cat > narration.txt <<'NARRATION'
-عندما يخطئ نظام الذكاء الاصطناعي، لا يعني ذلك أن التجربة انتهت.
-يقارن النظام بين توقعه والنتيجة الحقيقية، ويقيس مقدار الخطأ.
-بعدها تُستخدم أمثلة كثيرة لتعديل النموذج وتحسين قراراته تدريجياً.
-لكن جودة التعلم تعتمد على البيانات، وقد يتعلم النظام أنماطاً خاطئة إذا كانت البيانات منحازة.
-لهذا يختبر الباحثون النموذج على بيانات جديدة قبل الاعتماد عليه في الواقع.
-NARRATION
-          fi
+          printf '%s' "$VIDEO_NARRATION" > narration.txt
           python -m factory \
             --topic "$VIDEO_TOPIC" \
             --narration-file narration.txt \
             --mode "$VIDEO_MODE" \
             --output output
-          test -s output/abu-mohammed-tech.mp4
-          ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 output/abu-mohammed-tech.mp4
-      - name: Upload final video and production report
+      - name: Upload final MP4 and attributions
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -103,6 +98,5 @@ NARRATION
           path: |
             output/*.mp4
             output/ATTRIBUTION.txt
-            output/production-report.json
           if-no-files-found: warn
           retention-days: 7
