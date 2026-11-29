@@ -319,11 +319,14 @@ def render_video(topic: str, narration: str, mode: str, output: Path) -> Path:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Produce an Arabic vertical short video.")
     parser.add_argument("--topic", required=True)
-    parser.add_argument("--narration", required=True)
+    narration_group = parser.add_mutually_exclusive_group(required=True)
+    narration_group.add_argument("--narration")
+    narration_group.add_argument("--narration-file")
     parser.add_argument("--mode", choices=("auto", "commons", "wan"), default="auto")
     parser.add_argument("--output", default="output")
     args = parser.parse_args()
-    result = render_video(args.topic, args.narration, args.mode, Path(args.output))
+    narration = Path(args.narration_file).read_text(encoding="utf-8-sig") if args.narration_file else args.narration
+    result = render_video(args.topic, narration, args.mode, Path(args.output))
     print(f"VIDEO_READY={result}")
     print(f"VIDEO_DURATION={probe_duration(result):.2f}")
 
