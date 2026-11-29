@@ -1,0 +1,51 @@
+import pytest
+
+from engine.planning import build_scene_plan, split_narration
+from engine.quality import parse_fraction, validate_probe_data
+
+
+def test_scene_planner_creates_structured_scenes():
+    scenes = build_scene_plan("الذكاء الاصطناعي", "المشهد الأول يشرح الفكرة.\\nالمشهد الثاني يعرض النتيجة.")
+    assert len(scenes) == 2
+    assert scenes[0].index == 1
+    assert scenes[0].estimated_seconds > 0
+    assert "الذكاء الاصطناعي" in scenes[0].visual_query
+
+
+def test_scene_splitter_accepts_escaped_newlines():
+    assert split_narration(r"الأول\\nالثاني") == ["الأول", "الثاني"]
+
+
+def test_planner_rejects_single_scene():
+    with pytest.raises(ValueError):
+        build_scene_plan("موضوع", "مشهد واحد فقط")
+
+
+def test_parse_fraction_handles_invalid_values():
+    assert parse_fraction("30000/1001") == pytest.approx(29.970)
+    assert parse_fraction("0/0") == 0
+    assert parse_fraction("invalid") == 0
+
+
+def test_quality_gate_checks_video_audio_portrait_and_codecs():
+    data = {
+        "streams": [
+            {"codec_type": "video", "codec_name": "h264", "width": 1080, "height": 1920,
+             "avg_frame_rate": "30/1"},
+            {"codec_type": "audio", "codec_name": "aac"},
+        ],
+        "format": {"duration": "52.4"},
+    }
+    checks = validate_probe_data(data)
+    assert all(check.passed for check in checks)
+    assert len(checks) == 7
+
+
+def test_quality_gate_rejects_missing_audio():
+    data = {
+        "streams": [{"codec_type": "video", "codec_name": "h264", "width": 1080,
+                     "height": 1920, "avg_frame_rate": "30/1"}],
+        "format": {"duration": "10"},
+    }
+    checks = validate_probe_data(data)
+    assert not next(check for check in checks if check.name == "audio_stream").passed
