@@ -116,15 +116,6 @@ def _scene_visual(line: str, index: int) -> dict:
             "strikeAt": "S+1.1",
         }
     if any(word in s for word in ("منحاز", "خاطئة", "خصوصية")):
-    if any(word in s for word in ("أمثلة", "بيانات", "تدريب", "النموذج")):
-        return {
-            "kind": "chips",
-            "items": [
-                {"text": "أمثلة متنوعة", "icon": "folder"},
-                {"text": "تعديل النموذج", "icon": "gear"},
-                {"text": "تحسين القرار", "icon": "chart"},
-            ],
-        }
         return {
             "kind": "steps",
             "items": [
@@ -133,6 +124,15 @@ def _scene_visual(line: str, index: int) -> dict:
                 {"text": "اختبار مستقل"},
             ],
             "stagger": 0.65,
+        }
+    if any(word in s for word in ("أمثلة", "بيانات", "تدريب", "النموذج")):
+        return {
+            "kind": "chips",
+            "items": [
+                {"text": "أمثلة متنوعة", "icon": "folder"},
+                {"text": "تعديل النموذج", "icon": "gear"},
+                {"text": "تحسين القرار", "icon": "chart"},
+            ],
         }
     if any(word in s for word in ("شبكة", "اتصال", "إنترنت", "انترنت")):
         return {"kind": "orbit", "items": ["globe", "wifi", "cloud", "shield"]}
