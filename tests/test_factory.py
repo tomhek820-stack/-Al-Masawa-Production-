@@ -50,3 +50,11 @@ def test_narration_file_preserves_scene_line_breaks():
         narration_file.write_text("المشهد الأول\nالمشهد الثاني\nالمشهد الثالث", encoding="utf-8")
         narration = load_narration(narration_file=str(narration_file))
         assert len(split_scenes(narration)) == 3
+
+
+
+def test_split_scenes_accepts_escaped_newline_sequences():
+    from factory import split_scenes
+    assert split_scenes("المشهد الأول\\\\nالمشهد الثاني\\\\nالمشهد الثالث") == [
+        "المشهد الأول", "المشهد الثاني", "المشهد الثالث"
+    ]
