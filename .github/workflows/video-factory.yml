@@ -101,5 +101,8 @@ jobs:
             output/scene-plan.json
             output/production-report.json
             output/QUALITY_REPORT.json
+            output/runtime-preflight.json
+            output/publish-package.json
+            output/publish-description.txt
           if-no-files-found: warn
           retention-days: 7
