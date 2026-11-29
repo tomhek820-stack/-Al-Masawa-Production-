@@ -91,12 +91,24 @@ def commons_video_queries(topic: str, scene: str) -> list[str]:
     return unique
 
 
+def is_video_media(info: dict) -> bool:
+    mime = str(info.get("mime", "")).lower()
+    media_type = str(info.get("mediatype", "")).upper()
+    source = str(info.get("url", ""))
+    extension = Path(source.split("?")[0]).suffix.lower()
+    return (
+        media_type == "VIDEO"
+        or mime in {"video/mp4", "video/webm", "video/ogg", "application/ogg"}
+        or extension in {".mp4", ".webm", ".ogv", ".ogg", ".mov", ".m4v"}
+    )
+
+
 def search_commons_video(query: str, workdir: Path, used: set[str]) -> Clip:
     params = {
         "action": "query", "format": "json", "generator": "search",
         "gsrsearch": query if query.startswith("filetype:video ") else f"filetype:video {query}",
         "gsrnamespace": 6, "gsrlimit": 50,
-        "prop": "imageinfo", "iiprop": "url|mime|size|extmetadata",
+        "prop": "imageinfo", "iiprop": "url|mime|mediatype|size|extmetadata",
     }
     response = requests.get(COMMONS_API, params=params, timeout=45,
                             headers={"User-Agent": USER_AGENT})
@@ -105,12 +117,14 @@ def search_commons_video(query: str, workdir: Path, used: set[str]) -> Clip:
     candidates = list(pages.values())  # Keep Commons relevance ranking.
     for page in candidates:
         info = (page.get("imageinfo") or [{}])[0]
-        mime = info.get("mime", "")
-        if mime not in ("video/mp4", "video/webm", "video/ogg"):
-            continue
         source = info.get("url", "")
-        if not source or source in used:
+        if not source or source in used or not is_video_media(info):
             continue
+        try:
+            if int(info.get("size", 0) or 0) > 180 * 1024 * 1024:
+                continue
+        except (TypeError, ValueError):
+            pass
         license_name = _metadata(info, "LicenseShortName") or _metadata(info, "UsageTerms")
         if not license_is_commercially_usable(license_name):
             continue
