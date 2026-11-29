@@ -1,71 +1,70 @@
-# Al-Masawa Production — AI Video Engine
+# Al-Masawa Production — Arabic Motion Video Engine
 
 مصنع إنتاج فيديوهات تقنية وذكاء اصطناعي لقناة **أبو محمد تك**.
 
-## سياسة المشاهد المرئية — AI ONLY
+## سياسة الوسائط
 
-- كل مشهد مرئي يُولّد بالذكاء الاصطناعي من وصف مستقل مرتبط بالسيناريو.
-- ممنوع استخدام مقاطع من الإنترنت أو مكتبات Stock أو Wikimedia أو أي فيديو جاهز.
-- ممنوع استبدال الفيديو المولّد بصور ثابتة أو شرائح أو تأثير تحريك صورة.
-- إذا تعذّر توليد المشهد، تتوقف العملية بخطأ واضح ولا تستخدم أي مصدر بديل.
-- يسجل تقرير الإنتاج أن مصدر المشاهد هو التوليد الاصطناعي فقط.
+- لا نستخدم مقاطع فيديو من الإنترنت أو مكتبات Stock أو Wikimedia أو أي لقطات جاهزة.
+- المسار الافتراضي الحالي هو إنشاء مشاهد موشن جرافيك أصلية من Storyboard باستخدام عناصر ورسوم متجهية وواجهات توضيحية متحركة.
+- هذا المسار ينتج موشن جرافيك احترافياً، وليس تصويراً واقعياً أو فيديو حياً مولداً بالذكاء الاصطناعي.
+- لا يتم استبدال المشاهد بمقاطع خارجية عند فشل التوليد؛ يتوقف الإنتاج بخطأ واضح.
+- يمكن إضافة موصل توليد فيديو واقعي بالذكاء الاصطناعي لاحقاً كمزوّد مستقل، بشرط أن يولّد المشاهد فعلياً وأن يراعي ترخيص النموذج.
 
-## محرك التوليد
+## المحرك الحالي: Storyboard Motion Studio
 
-الموصل الحالي هو **Wan2.2 TI2V-5B**. يُنشئ المحرك مقطعاً مستقلاً لكل مشهد من وصف بصري واقعي، ثم يضبطه على مدة التعليق الصوتي ويجمع المقاطع.
+اعتمدنا بنية المستودع المرجعي `motion-studio-ar-1129` المرخص MIT، وأدرجنا runtime داخل `vendor/motion_studio` مع حفظ ملف الرخصة.
 
-يتطلب ذلك:
-- Linux self-hosted GitHub Actions runner.
-- NVIDIA GPU بذاكرة VRAM لا تقل عن 24GB.
-- CUDA وPyTorch وWan2.2 مثبتة مسبقاً.
-- أوزان النموذج موجودة محلياً على المشغل؛ لا يقوم workflow بتنزيلها.
-- FFmpeg والخطوط العربية مثبتة مسبقاً.
-- المتغيرات: `WAN2_2_REPO`, `WAN2_2_CKPT`, `WAN2_2_PYTHON`.
-
-**مهم:** مشغلات GitHub القياسية المجانية لا توفر GPU مناسباً لتشغيل Wan2.2 TI2V-5B. لا يمكن الادعاء بإنتاج فيديو واقعي مولّد على مشغل CPU العادي. يجب ربط مشغل GPU ذاتي الاستضافة قبل مرحلة الإنتاج. لا توجد عودة تلقائية إلى لقطات الإنترنت.
+المحرك يستخدم:
+- Storyboard JSON يصف كل مشهد وتوقيته وعناصره.
+- مكتبة عناصر وقوالب: هاتف، كود، طرفية، بطاقات، مؤشرات، رسوم بيانية، خطوات، pipeline، orbit وCTA.
+- Chromium + Playwright لرسم كل إطار من خط زمني حتمي.
+- FFmpeg لتجميع الإطارات والصوت إلى MP4.
+- دعم RTL للعربية، ترجمة karaoke، وعناوين متحركة.
+- Edge TTS لتوليد التعليق الصوتي العربي سطراً بسطر مع فواصل زمنية معروفة.
 
 ## خط الإنتاج
 
-1. تخطيط السيناريو وتقسيمه إلى مشاهد.
-2. إنشاء وصف بصري مستقل لكل مشهد.
-3. توليد فيديو واقعي بالذكاء الاصطناعي لكل مشهد.
-4. توليد التعليق العربي عبر Edge TTS.
-5. استخراج توقيت الكلمات وتركيب ترجمة عربية متزامنة.
-6. مونتاج عمودي 1080×1920 بمعدل 30 إطاراً.
-7. فحص MP4 والتحقق من الفيديو والصوت والدقة والترميز والمدة.
-8. رفع MP4 وتقارير المشاهد والجودة كـ GitHub Actions Artifact.
+1. تقسيم التعليق إلى مشاهد مستقلة.
+2. توليد صوت كل سطر وتحديد توقيته.
+3. إنشاء Storyboard JSON وتحديد العناصر والأيقونات والألوان.
+4. تشغيل Timeline داخل Chromium ورسم الإطارات.
+5. تركيب الترجمة العربية المتزامنة والصوت.
+6. تصدير MP4 عمودي 1080×1920 بمعدل 30fps.
+7. فحص الأبعاد والإطارات والصوت والمدة.
+8. رفع الفيديو وStoryboard وتقارير الجودة كـ GitHub Actions Artifact.
 
-## التشغيل
+## GitHub Actions
 
-1. افتح Actions ثم **Build and Produce Video**.
-2. اختر Run workflow وأدخل الموضوع والسيناريو.
-3. افصل المشاهد بأسطر جديدة.
-4. شغّل على self-hosted runner الذي يحمل الوسوم `self-hosted, linux, x64, gpu, vram-24gb`.
-5. نزّل Artifact باسم `al-masawa-video` بعد نجاح الفحوص.
+يعمل الرندر على `ubuntu-latest` دون الحاجة إلى NVIDIA GPU أو Wan2.2:
+- تثبيت FFmpeg والخطوط العربية.
+- تثبيت Playwright وChromium.
+- توليد التعليق الصوتي عبر Edge TTS.
+- رسم الإطارات وتجميع MP4.
+- فحص الفيديو ورفع Artifact باسم `al-masawa-video`.
 
-## الاختبارات
+## التشغيل المحلي
 
-Python 3.11+:
+Python 3.11+ وFFmpeg:
 ```bash
 python -m pip install -r requirements.txt
+python -m playwright install --with-deps chromium
 python -m pytest -q
+python -m engine --topic "عنوان الفيديو" --narration-file narration.txt --mode motion --output output
 ```
 
-## ملفات التسليم
+## المخرجات
 
 - `abu-mohammed-tech.mp4`
+- `storyboard.json`
 - `scene-plan.json`
 - `production-report.json`
 - `QUALITY_REPORT.json`
-- `ATTRIBUTION.txt` لتوضيح أن المشاهد مولّدة بالذكاء الاصطناعي وليست مقاطع خارجية.
+- `ATTRIBUTION.txt`
 
+## ملاحظة مهمة حول الواقعية
 
+المحرك الحالي بديل مجاني قابل للتشغيل على GitHub CPU لإنتاج موشن جرافيك غني بالحركة، وليس بديلاً مكافئاً لتوليد فيديو واقعي من نموذج AI. إذا كان المطلوب ممثلين وبيئات حقيقية وحركة كاميرا فوتوغرافية، فهذا يحتاج موصل توليد فيديو AI فعلياً وموارد تشغيل متوافقة؛ لن نخفي هذا الفرق أو نستخدم فيديوهات الإنترنت مكانه.
 
-### Extended studio services
+## الترخيص
 
-- \`engine/selftest.py\`: checks runtime prerequisites before any expensive render begins.
-- \`engine/audio.py\`: masters narration loudness to a consistent delivery target before final muxing.
-- \`engine/render.py\`: isolates the render backend behind a stable interface.
-- \`engine/studio.py\`: exposes a reusable programmatic studio facade.
-- \`engine/publish.py\`: creates a ready-to-review title, description, tags and attribution handoff; it never publishes automatically.
-- Output now includes a runtime preflight record and a publishing package in addition to the video and quality reports.
+كود Al-Masawa الأصلي حسب رخصة المستودع. مكوّن Motion Studio المضمّن محفوظ مع ملف MIT الأصلي في `vendor/motion_studio/LICENSE`.
