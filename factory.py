@@ -72,13 +72,20 @@ def _metadata(info: dict, key: str) -> str:
 
 
 def commons_video_queries(topic: str, scene: str) -> list[str]:
+    # Arabic topic terms often have few Commons matches. Search broad English
+    # equivalents and finish with two known, freely licensed technical clips.
     candidates = [
         f"filetype:video {topic} {scene}",
         f"filetype:video {topic}",
+        "filetype:video artificial intelligence",
+        "filetype:video machine learning",
+        "filetype:video AI data center",
         "filetype:video data center",
-        "filetype:video computer",
-        "filetype:video technology",
+        "filetype:video computer network",
         "filetype:video server room",
+        "filetype:video technology",
+        "title:File:2020-10-27 Datacenter switchback.webm",
+        "title:File:Sun-sunchronous orbit of AI data centers.webm",
     ]
     unique: list[str] = []
     seen: set[str] = set()
@@ -104,12 +111,20 @@ def is_video_media(info: dict) -> bool:
 
 
 def search_commons_video(query: str, workdir: Path, used: set[str]) -> Clip:
-    params = {
-        "action": "query", "format": "json", "generator": "search",
-        "gsrsearch": query if query.startswith("filetype:video ") else f"filetype:video {query}",
-        "gsrnamespace": 6, "gsrlimit": 50,
-        "prop": "imageinfo", "iiprop": "url|mime|mediatype|size|extmetadata",
-    }
+    if query.startswith("title:"):
+        # A direct title lookup is a deterministic fallback if search ranking
+        # does not surface a known compatible technical clip.
+        params = {
+            "action": "query", "format": "json", "titles": query[len("title:"):],
+            "prop": "imageinfo", "iiprop": "url|mime|mediatype|size|extmetadata",
+        }
+    else:
+        params = {
+            "action": "query", "format": "json", "generator": "search",
+            "gsrsearch": query if query.startswith("filetype:video ") else f"filetype:video {query}",
+            "gsrnamespace": 6, "gsrlimit": 100,
+            "prop": "imageinfo", "iiprop": "url|mime|mediatype|size|extmetadata",
+        }
     response = requests.get(COMMONS_API, params=params, timeout=45,
                             headers={"User-Agent": USER_AGENT})
     response.raise_for_status()
