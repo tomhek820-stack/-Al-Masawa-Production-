@@ -76,3 +76,6 @@ python -m pytest -q
 ## Production smoke test
 
 The complete GitHub Actions pipeline is triggered with the `[produce]` commit marker. It must pass unit tests, render `output/abu-mohammed-tech.mp4`, validate the MP4 with `ffprobe`, and upload the video plus attribution and production report as the `al-masawa-video` artifact.
+
+
+Production search now asks Wikimedia Commons for `filetype:video` results and retries with English fallbacks for data centers, computers, technology, and server rooms. All selected clips still pass the commercial-license filter before download.
