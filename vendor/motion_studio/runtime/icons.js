@@ -1,0 +1,45 @@
+'use strict';
+(function(){
+const IC=ENG.icons;
+Object.assign(IC,{
+bulb:'<path d="M50 10a27 27 0 0 0-16 49c4 3 5 7 5 11h22c0-4 1-8 5-11A27 27 0 0 0 50 10z"/><path d="M40 82h20M43 92h14"/>',
+gear:'<circle cx="50" cy="50" r="22"/><circle cx="50" cy="50" r="9"/><path d="M50 6v13M50 81v13M6 50h13M81 50h13M19 19l9 9M72 72l9 9M81 19l-9 9M28 72l-9 9"/>',
+search:'<circle cx="42" cy="42" r="27"/><path d="M62 62l27 27"/>',
+folder:'<path d="M10 28a8 8 0 0 1 8-8h20l10 12h34a8 8 0 0 1 8 8v36a8 8 0 0 1-8 8H18a8 8 0 0 1-8-8z"/>',
+file:'<path d="M26 10h30l20 20v54a6 6 0 0 1-6 6H26a6 6 0 0 1-6-6V16a6 6 0 0 1 6-6z"/><path d="M56 10v20h20"/>',
+code:'<path d="M34 28L12 50l22 22M66 28l22 22-22 22M56 20L44 80"/>',
+terminal:'<rect x="8" y="16" width="84" height="68" rx="10"/><path d="M24 40l16 12-16 12M48 66h26"/>',
+check:'<path d="M20 52l20 20 40-44"/>',
+x:'<path d="M22 22l56 56M78 22L22 78"/>',
+mic:'<rect x="36" y="8" width="28" height="48" rx="14"/><path d="M22 44a28 28 0 0 0 56 0M50 74v16M36 90h28"/>',
+person:'<circle cx="50" cy="32" r="18"/><path d="M14 90a36 30 0 0 1 72 0z"/>',
+android:'<path d="M22 56a28 28 0 0 1 56 0z"/><path d="M34 24l-8-10M66 24l8-10"/><circle cx="40" cy="44" r="2.5"/><circle cx="60" cy="44" r="2.5"/><rect x="22" y="64" width="56" height="26" rx="8"/>',
+chip:'<rect x="10" y="26" width="80" height="40" rx="6"/><path d="M24 66v14M40 66v14M56 66v14M72 66v14M24 40h14M44 40h14M64 40h14"/>',
+play:'<path d="M36 22l46 28-46 28z" fill="currentColor"/>',
+chat:'<path d="M14 18h72a6 6 0 0 1 6 6v40a6 6 0 0 1-6 6H44L26 88V70H14a6 6 0 0 1-6-6V24a6 6 0 0 1 6-6z"/>',
+image:'<rect x="10" y="18" width="80" height="64" rx="8"/><circle cx="34" cy="40" r="8"/><path d="M14 74l22-20 16 14 12-10 22 16"/>',
+spark:'<path d="M50 2C54 32 68 46 98 50 68 54 54 68 50 98 46 68 32 54 2 50 32 46 46 32 50 2z" fill="currentColor" stroke="none"/>',
+layout:'<rect x="14" y="10" width="72" height="80" rx="10"/><path d="M14 34h72M30 54h40M30 68h24"/>',
+send:'<path d="M90 10L10 44l32 14 14 32z"/><path d="M42 58L90 10"/>',
+heart:'<path d="M50 86C14 58 8 36 22 22c12-10 24-4 28 8 4-12 16-18 28-8 14 14 8 36-28 64z" fill="currentColor" stroke="none"/>',
+phone:'<rect x="26" y="6" width="48" height="88" rx="10"/><path d="M42 80h16"/>',
+rocket:'<path d="M50 8c16 10 22 28 18 52H32C28 36 34 18 50 8z"/><circle cx="50" cy="38" r="7"/><path d="M32 60L18 74l14-2M68 60l14 14-14-2M42 74c0 8 4 14 8 18 4-4 8-10 8-18"/>',
+bolt:'<path d="M56 6L22 54h24l-6 40 36-50H52z" fill="currentColor" stroke="none"/>',
+chart:'<path d="M12 12v76h76"/><rect x="26" y="52" width="12" height="28" rx="3"/><rect x="46" y="36" width="12" height="44" rx="3"/><rect x="66" y="20" width="12" height="60" rx="3"/>',
+globe:'<circle cx="50" cy="50" r="40"/><path d="M10 50h80M50 10c-18 20-18 60 0 80M50 10c18 20 18 60 0 80"/>',
+lock:'<rect x="20" y="44" width="60" height="46" rx="10"/><path d="M32 44V32a18 18 0 0 1 36 0v12"/>',
+star:'<path d="M50 8l12 28 30 3-23 20 7 30-26-16-26 16 7-30L8 39l30-3z"/>',
+clock:'<circle cx="50" cy="50" r="40"/><path d="M50 26v26l18 10"/>',
+cloud:'<path d="M26 74a18 18 0 0 1-2-36 26 26 0 0 1 50 6 15 15 0 0 1 0 30z"/>',
+download:'<path d="M50 10v54M28 44l22 22 22-22M16 88h68"/>',
+camera:'<rect x="8" y="26" width="84" height="60" rx="10"/><circle cx="50" cy="56" r="16"/><path d="M34 26l6-12h20l6 12"/>',
+wifi:'<path d="M10 40a56 56 0 0 1 80 0M24 54a36 36 0 0 1 52 0M38 68a16 16 0 0 1 24 0"/><circle cx="50" cy="82" r="3" fill="currentColor"/>',
+cart:'<path d="M8 14h14l10 50h44l8-34H26"/><circle cx="38" cy="80" r="6"/><circle cx="68" cy="80" r="6"/>',
+gift:'<rect x="12" y="38" width="76" height="52" rx="6"/><path d="M8 26h84v12H8zM50 26v64M50 26c-8-16-26-14-22-4 3 6 14 4 22 4zM50 26c8-16 26-14 22-4-3 6-14 4-22 4z"/>',
+book:'<path d="M12 18c16-6 28-4 38 6 10-10 22-12 38-6v62c-16-6-28-4-38 6-10-10-22-12-38-6z"/><path d="M50 24v62"/>',
+shield:'<path d="M50 8l36 12v28c0 22-16 38-36 44C30 86 14 70 14 48V20z"/><path d="M34 50l12 12 22-24"/>',
+money:'<circle cx="50" cy="50" r="40"/><path d="M50 24v52M62 36c-4-6-24-8-24 4 0 14 26 8 26 22 0 12-22 12-28 2"/>',
+mail:'<rect x="8" y="20" width="84" height="60" rx="8"/><path d="M10 26l40 30 40-30"/>'
+});
+ENG.util.ico=function(n,c,s,w){if(!IC[n])throw new Error('أيقونة غير معروفة: "'+n+'"');return `<svg style="color:${c}" viewBox="0 0 100 100" width="${s}" height="${s}" fill="none" stroke="${c}" stroke-width="${w||7}" stroke-linecap="round" stroke-linejoin="round">${IC[n]}</svg>`;};
+})();

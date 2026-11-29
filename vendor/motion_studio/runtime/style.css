@@ -1,0 +1,20 @@
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{overflow:hidden;background:#000}
+body{font-family:var(--font);color:var(--tx)}
+#root{position:absolute;left:0;top:0;overflow:hidden}
+#bg{position:absolute;left:0;top:0}
+.a{position:absolute;left:50%;top:50%}
+.t{font-weight:700}
+.card{background:linear-gradient(160deg,var(--card1),var(--card2));border-radius:44px;box-shadow:0 30px 70px rgba(4,8,40,.40);border:2px solid rgba(255,255,255,.10)}
+.phone{border-radius:78px;background:linear-gradient(160deg,var(--phone1),var(--phone2));box-shadow:0 40px 90px rgba(3,6,32,.5)}
+.screen{position:absolute;left:16px;top:16px;width:368px;height:768px;border-radius:62px;overflow:hidden;background:linear-gradient(180deg,var(--scr1),var(--scr2))}
+.notch{position:absolute;left:150px;top:30px;width:100px;height:28px;border-radius:14px;background:#03061C;z-index:5}
+.orb .glow{position:absolute;left:-40%;top:-40%;width:180%;height:180%;border-radius:50%}
+.orb .body{position:absolute;left:0;top:0;width:100%;height:100%;border-radius:50%}
+.orb .eye{position:absolute;top:36%;width:11%;height:20%;border-radius:40%;background:var(--ink)}
+.orb .eye.l{left:34%}.orb .eye.r{left:55%}
+.mono{font-family:var(--mono);direction:ltr;text-align:left;white-space:pre}
+.cap{text-align:center}
+.capin{display:inline-block;background:var(--capbg);border-radius:40px;padding:.37em .67em;font-weight:700;line-height:1.55;text-align:center}
+.hl{font-weight:700;line-height:1.28;text-align:center}
+.a0{position:absolute;left:0;top:0}
