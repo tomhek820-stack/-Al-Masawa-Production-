@@ -37,3 +37,16 @@ def test_word_boundary_subtitles_are_written_with_real_timing():
         rendered = target.read_text(encoding="utf-8")
         assert "مرحباً" in rendered
         assert "0:00:01.00" in rendered
+
+
+
+def test_narration_file_preserves_scene_line_breaks():
+    from factory import load_narration, split_scenes
+    from pathlib import Path
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as directory:
+        narration_file = Path(directory) / "narration.txt"
+        narration_file.write_text("المشهد الأول\\nالمشهد الثاني\\nالمشهد الثالث", encoding="utf-8")
+        narration = load_narration(narration_file=str(narration_file))
+        assert len(split_scenes(narration)) == 3
