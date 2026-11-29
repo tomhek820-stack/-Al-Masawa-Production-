@@ -64,3 +64,17 @@ def test_publish_package_is_generated_without_auto_posting(tmp_path):
     assert package["video_exists"] is True
     assert package["auto_published"] is False
     assert "ATTRIBUTION.txt" in description_path.read_text(encoding="utf-8")
+
+def test_motion_renderer_splits_script_and_selects_relevant_visual_icons():
+    from engine.render import _icon, _lines
+
+    assert _lines("الجملة الأولى.\\nالجملة الثانية.") == ["الجملة الأولى.", "الجملة الثانية."]
+    assert _icon("يتعلم الذكاء الاصطناعي من البيانات") == "chip"
+    assert _icon("افتح تطبيق الهاتف") == "phone"
+
+
+def test_motion_renderer_rejects_stock_video_modes(tmp_path):
+    from engine.render import render_project
+
+    with pytest.raises(ValueError, match="motion"):
+        render_project("موضوع", "السطر الأول\\nالسطر الثاني", "commons", tmp_path)
