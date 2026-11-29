@@ -14,17 +14,11 @@ on:
         required: true
         type: string
       mode:
-        description: "توليد المشاهد بالذكاء الاصطناعي فقط"
+        description: "موشن جرافيك عربي مولّد من Storyboard بدون مقاطع خارجية"
         required: true
-        default: ai
+        default: motion
         type: choice
-        options: [ai]
-      gpu_runner:
-        description: "مشغل GPU ذاتي الاستضافة ومجهز مسبقاً بنموذج Wan2.2"
-        required: true
-        default: self-hosted-gpu
-        type: choice
-        options: [self-hosted-gpu]
+        options: [motion]
 
 permissions:
   contents: read
@@ -51,7 +45,7 @@ jobs:
     name: Render Arabic short
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[produce]'))
     needs: test
-    runs-on: [self-hosted, linux, x64, gpu, vram-24gb]
+    runs-on: ubuntu-latest
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
@@ -60,29 +54,18 @@ jobs:
           python-version: "3.11"
           cache: pip
       - name: Install FFmpeg and Arabic fonts
-        if: false
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg fonts-noto-core
-      - name: Check GPU runner prerequisites
-        if: always()
-        run: |
-          command -v ffmpeg
-          command -v nvidia-smi
-          nvidia-smi
-          test -d "${WAN2_2_REPO:-/opt/Wan2.2}"
-          test -d "${WAN2_2_CKPT:-/opt/models/Wan2.2-TI2V-5B}"
-          test -x "${WAN2_2_PYTHON:-/opt/Wan2.2/.venv/bin/python}"
+          sudo apt-get install -y ffmpeg fonts-noto-core fonts-noto-ui-core fonts-dejavu-core
       - run: python -m pip install --upgrade pip
       - run: pip install -r requirements.txt
+      - name: Install Chromium for storyboard renderer
+        run: python -m playwright install --with-deps chromium
       - name: Produce video
         env:
           VIDEO_TOPIC: ${{ inputs.topic || 'كيف تتعلم أنظمة الذكاء الاصطناعي من أخطائها؟' }}
           VIDEO_NARRATION: ${{ inputs.narration || 'عندما يخطئ نظام الذكاء الاصطناعي، لا يعني ذلك أن التجربة انتهت.\nيقارن النظام بين توقعه والنتيجة الحقيقية، ويقيس مقدار الخطأ.\nبعدها تُستخدم أمثلة كثيرة لتعديل النموذج وتحسين قراراته تدريجياً.\nلكن جودة التعلم تعتمد على البيانات، وقد يتعلم النظام أنماطاً خاطئة إذا كانت البيانات منحازة.\nلهذا يختبر الباحثون النموذج على بيانات جديدة قبل الاعتماد عليه في الواقع.' }}
-          VIDEO_MODE: ${{ inputs.mode || 'ai' }}
-          WAN2_2_REPO: /opt/Wan2.2
-          WAN2_2_CKPT: /opt/models/Wan2.2-TI2V-5B
-          WAN2_2_PYTHON: /opt/Wan2.2/.venv/bin/python
+          VIDEO_MODE: ${{ inputs.mode || 'motion' }}
         run: |
           printf '%s' "$VIDEO_NARRATION" > narration.txt
           python -m engine \
