@@ -129,7 +129,7 @@ def _scene_visual(line: str, index: int) -> dict:
         return {
             "kind": "chips",
             "items": [
-                {"text": "أمثلة متنوعة", "icon": "grid"},
+                {"text": "أمثلة متنوعة", "icon": "folder"},
                 {"text": "تعديل النموذج", "icon": "gear"},
                 {"text": "تحسين القرار", "icon": "chart"},
             ],
