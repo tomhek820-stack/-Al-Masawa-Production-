@@ -119,25 +119,32 @@ def search_commons_video(query: str, workdir: Path, used: set[str]) -> Clip:
     raise RuntimeError(f"No usable, commercially compatible video found on Wikimedia Commons for: {query}")
 
 
+def wan_python() -> str:
+    return os.getenv("WAN2_2_PYTHON", sys.executable)
+
+
 def gpu_wan_ready() -> bool:
     repo = Path(os.getenv("WAN2_2_REPO", "/opt/Wan2.2"))
     ckpt = Path(os.getenv("WAN2_2_CKPT", "/opt/models/Wan2.2-TI2V-5B"))
-    if not (repo.joinpath("generate.py").is_file() and ckpt.is_dir()):
+    python = wan_python()
+    if not (repo.joinpath("generate.py").is_file() and ckpt.is_dir() and shutil.which(python)):
         return False
-    try:
-        import torch
-        return torch.cuda.is_available() and torch.cuda.get_device_properties(0).total_memory >= 24 * 1024**3
-    except Exception:
-        return False
+    check = subprocess.run(
+        [python, "-c",
+         "import torch; p=torch.cuda.get_device_properties(0); "
+         "print('READY' if torch.cuda.is_available() and p.total_memory >= 24*1024**3 else 'NO')"],
+        capture_output=True, text=True,
+    )
+    return check.returncode == 0 and "READY" in check.stdout
 
 
 def generate_wan_clip(prompt: str, destination: Path) -> Path:
     repo = Path(os.getenv("WAN2_2_REPO", "/opt/Wan2.2"))
     ckpt = Path(os.getenv("WAN2_2_CKPT", "/opt/models/Wan2.2-TI2V-5B"))
     if not gpu_wan_ready():
-        raise RuntimeError("Wan2.2 requires a prepared runner, CUDA and at least 24GB GPU VRAM.")
+        raise RuntimeError("Wan2.2 requires its configured Python environment, CUDA and at least 24GB GPU VRAM.")
     command = [
-        sys.executable, "generate.py", "--task", "ti2v-5B",
+        wan_python(), "generate.py", "--task", "ti2v-5B",
         "--size", "704*1280", "--ckpt_dir", str(ckpt),
         "--offload_model", "True", "--convert_model_dtype", "--t5_cpu",
         "--prompt", "Photorealistic cinematic documentary footage, vertical portrait framing. " + prompt,
