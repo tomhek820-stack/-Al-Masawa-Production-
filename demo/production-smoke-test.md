@@ -10,3 +10,5 @@ Narration scenes:
 5. لهذا يختبر الباحثون النموذج على بيانات جديدة قبل الاعتماد عليه في الواقع.
 
 This commit intentionally triggers the CPU production path using licensed Wikimedia Commons video clips and Edge TTS.
+
+Production retry marker: FFmpeg installation condition corrected for push events.
