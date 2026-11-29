@@ -7,10 +7,10 @@ from engine.contracts import Scene
 
 
 def split_narration(narration: str) -> list[str]:
-    normalized = narration.replace("\\r\\n", "\\n").replace("\\r", "\\n")
-    normalized = normalized.replace("\\\\n", "\\n")
+    normalized = narration.replace("\r\n", "\n").replace("\r", "\n")
+    normalized = normalized.replace("\\n", "\n")
     return [
-        re.sub(r"\\s+", " ", line).strip()
+        re.sub(r"\s+", " ", line).strip()
         for line in normalized.splitlines()
         if line.strip()
     ]
