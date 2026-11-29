@@ -5,7 +5,7 @@ from engine.quality import parse_fraction, validate_probe_data
 
 
 def test_scene_planner_creates_structured_scenes():
-    scenes = build_scene_plan("الذكاء الاصطناعي", "المشهد الأول يشرح الفكرة.\\nالمشهد الثاني يعرض النتيجة.")
+    scenes = build_scene_plan("الذكاء الاصطناعي", "المشهد الأول يشرح الفكرة.\nالمشهد الثاني يعرض النتيجة.")
     assert len(scenes) == 2
     assert scenes[0].index == 1
     assert scenes[0].estimated_seconds > 0
@@ -13,7 +13,7 @@ def test_scene_planner_creates_structured_scenes():
 
 
 def test_scene_splitter_accepts_escaped_newlines():
-    assert split_narration(r"الأول\\nالثاني") == ["الأول", "الثاني"]
+    assert split_narration(r"الأول\nالثاني") == ["الأول", "الثاني"]
 
 
 def test_planner_rejects_single_scene():
