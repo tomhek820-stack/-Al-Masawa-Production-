@@ -79,3 +79,6 @@ The complete GitHub Actions pipeline is triggered with the `[produce]` commit ma
 
 
 Production search now asks Wikimedia Commons for `filetype:video` results and retries with English fallbacks for data centers, computers, technology, and server rooms. All selected clips still pass the commercial-license filter before download.
+
+
+Commons video MIME handling accepts OGV files reported as `application/ogg`, and oversized media is filtered using the API-reported file size before download.
