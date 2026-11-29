@@ -51,7 +51,15 @@ def probe_duration(path: Path) -> float:
 
 
 def split_scenes(narration: str) -> list[str]:
-    return [re.sub(r"\s+", " ", line).strip() for line in narration.splitlines() if line.strip()]
+    # Accept real line breaks and escaped line-break sequences from workflow inputs.
+    normalized = narration.replace("\\r\\n", "\\n").replace("\\r", "\\n")
+    if "\\n" not in normalized and "\\\\n" in normalized:
+        normalized = normalized.replace("\\\\n", "\\n")
+    return [
+        re.sub(r"\\s+", " ", line).strip()
+        for line in normalized.splitlines()
+        if line.strip()
+    ]
 
 
 def license_is_commercially_usable(name: str) -> bool:
