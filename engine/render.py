@@ -96,6 +96,58 @@ async def _make_voice(lines: list[str], work: Path) -> tuple[Path, list[list[flo
     return audio, timing
 
 
+def _scene_visual(line: str, index: int) -> dict:
+    """Choose a distinct visual grammar from the meaning of each narration line."""
+    s = line.lower()
+    if any(word in s for word in ("يقارن", "توقع", "النتيجة", "يقيس")):
+        return {
+            "kind": "pipeline",
+            "items": [
+                {"text": "توقع النموذج", "icon": "chip"},
+                {"text": "النتيجة الحقيقية", "icon": "chart"},
+                {"text": "قياس الفرق", "icon": "search"},
+            ],
+        }
+    if any(word in s for word in ("أمثلة", "بيانات", "تدريب", "النموذج")):
+        return {
+            "kind": "chips",
+            "items": [
+                {"text": "أمثلة متنوعة", "icon": "grid"},
+                {"text": "تعديل النموذج", "icon": "gear"},
+                {"text": "تحسين القرار", "icon": "chart"},
+            ],
+        }
+    if any(word in s for word in ("يخطئ", "خطأ", "فشل", "خطر", "تحذير")):
+        return {
+            "kind": "compare",
+            "bad": {"icon": "x", "text": "خطأ بلا مراجعة"},
+            "good": {"icon": "check", "text": "تعلّم من النتيجة"},
+            "strikeAt": "S+1.1",
+        }
+    if any(word in s for word in ("منحاز", "خاطئة", "خصوصية")):
+        return {
+            "kind": "steps",
+            "items": [
+                {"text": "فحص البيانات"},
+                {"text": "كشف الانحياز"},
+                {"text": "اختبار مستقل"},
+            ],
+            "stagger": 0.65,
+        }
+    if any(word in s for word in ("شبكة", "اتصال", "إنترنت", "انترنت")):
+        return {"kind": "orbit", "items": ["globe", "wifi", "cloud", "shield"]}
+    if any(word in s for word in ("خطوات", "أولاً", "ثانياً", "بعدها")):
+        return {
+            "kind": "steps",
+            "items": [{"text": "ابدأ"}, {"text": "نفّذ"}, {"text": "تحقّق"}],
+        }
+    return {
+        "kind": "orbit",
+        "items": ["chip", "code", "chart", "shield"],
+        "radius": 300,
+    }
+
+
 def render_project(topic: str, narration: str, mode: str, output_dir: Path) -> Path:
     if mode not in {"motion", "auto"}:
         raise ValueError("المحرك الحالي يعمل بوضع motion فقط؛ لا توجد لقطات إنترنت أو fallback إلى Wan2.2.")
@@ -112,15 +164,16 @@ def render_project(topic: str, narration: str, mode: str, output_dir: Path) -> P
 
         scenes = []
         for index, line in enumerate(lines, start=1):
-            scenes.append({
+            scene = {
                 "id": f"scene-{index:02d}",
                 "lines": [index],
-                "kind": "big-text",
-                "icon": _icon(line),
-                "text": _headline(line, 4),
-                "headline": _headline(line, 6),
+                "headline": _headline(line, 5),
                 "accent": ["c1", "c2", "c3", "c4"][(index - 1) % 4],
-            })
+            }
+            scene.update(_scene_visual(line, index))
+            if scene["kind"] == "big-text":
+                scene.update({"icon": _icon(line), "text": _headline(line, 4)})
+            scenes.append(scene)
         scenes[-1] = {
             "id": "outro",
             "lines": [len(lines)],
