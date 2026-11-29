@@ -188,13 +188,16 @@ def render_video(topic: str, narration: str, mode: str, output: Path) -> Path:
         video_list.write_text("".join(f"file '{p.as_posix()}'\\n" for p in video_files), encoding="utf-8")
         audio_list.write_text("".join(f"file '{p.as_posix()}'\\n" for p in audio_files), encoding="utf-8")
         silent_video, joined_audio = work / "joined.mp4", work / "narration.m4a"
+        mastered_audio = work / "narration_mastered.m4a"
         run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(video_list), "-c", "copy", str(silent_video)])
         run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(audio_list), "-c:a", "aac", "-b:a", "192k", str(joined_audio)])
+        from engine.audio import master_narration
+        master_narration(joined_audio, mastered_audio)
         subtitles = work / "captions.ass"
         write_subtitles(word_timings, audio_durations, subtitles)
         final = output / "abu-mohammed-tech.mp4"
         fonts_dir = "/usr/share/fonts/truetype/noto"
-        run(["ffmpeg", "-y", "-i", str(silent_video), "-i", str(joined_audio),
+        run(["ffmpeg", "-y", "-i", str(silent_video), "-i", str(mastered_audio),
             "-vf", f"subtitles={subtitles.as_posix()}:fontsdir={fonts_dir}",
             "-map", "0:v:0", "-map", "1:a:0", "-c:v", "libx264", "-preset", "veryfast",
             "-crf", "21", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k",
