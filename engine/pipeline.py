@@ -74,7 +74,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--narration")
     group.add_argument("--narration-file")
-    parser.add_argument("--mode", choices=("ai", "auto", "wan"), default="auto")
+    parser.add_argument("--mode", choices=("motion", "auto"), default="motion")
     parser.add_argument("--output", default="output")
     args = parser.parse_args(argv)
     narration = Path(args.narration_file).read_text(encoding="utf-8-sig") if args.narration_file else args.narration
