@@ -316,6 +316,14 @@ def render_video(topic: str, narration: str, mode: str, output: Path) -> Path:
         return final
 
 
+def load_narration(narration: str | None = None, narration_file: str | None = None) -> str:
+    if narration_file:
+        return Path(narration_file).read_text(encoding="utf-8-sig")
+    if narration is None:
+        raise ValueError("Provide narration text or --narration-file.")
+    return narration
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Produce an Arabic vertical short video.")
     parser.add_argument("--topic", required=True)
@@ -325,7 +333,7 @@ def main() -> None:
     parser.add_argument("--mode", choices=("auto", "commons", "wan"), default="auto")
     parser.add_argument("--output", default="output")
     args = parser.parse_args()
-    narration = Path(args.narration_file).read_text(encoding="utf-8-sig") if args.narration_file else args.narration
+    narration = load_narration(args.narration, args.narration_file)
     result = render_video(args.topic, narration, args.mode, Path(args.output))
     print(f"VIDEO_READY={result}")
     print(f"VIDEO_DURATION={probe_duration(result):.2f}")
