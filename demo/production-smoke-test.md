@@ -15,3 +15,6 @@ Production retry marker: FFmpeg installation condition corrected for push events
 
 
 Retest after multiline narration transport fix.
+
+
+The modular engine entry point is validated with `python -m engine`; production artifacts include the scene plan and strict media quality reports.
