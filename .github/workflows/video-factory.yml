@@ -85,7 +85,7 @@ jobs:
           WAN2_2_PYTHON: /opt/Wan2.2/.venv/bin/python
         run: |
           printf '%s' "$VIDEO_NARRATION" > narration.txt
-          python -m factory \
+          python -m engine \
             --topic "$VIDEO_TOPIC" \
             --narration-file narration.txt \
             --mode "$VIDEO_MODE" \
@@ -97,6 +97,6 @@ jobs:
           name: al-masawa-video
           path: |
             output/*.mp4
-            output/ATTRIBUTION.txt
+            output/ATTRIBUTION.txt\n            output/scene-plan.json\n            output/production-report.json\n            output/QUALITY_REPORT.json
           if-no-files-found: warn
           retention-days: 7
