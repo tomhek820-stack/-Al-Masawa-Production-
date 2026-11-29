@@ -166,6 +166,6 @@ def render_project(topic: str, narration: str, mode: str, output_dir: Path) -> P
             "file": final.name,
         }
         (output_dir / "production-report.json").write_text(
-            json.dumps(report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8"
+            json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )
         return final
