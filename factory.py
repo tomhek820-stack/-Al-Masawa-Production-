@@ -71,17 +71,38 @@ def _metadata(info: dict, key: str) -> str:
     return str((info.get("extmetadata") or {}).get(key, {}).get("value", "")).strip()
 
 
+def commons_video_queries(topic: str, scene: str) -> list[str]:
+    candidates = [
+        f"filetype:video {topic} {scene}",
+        f"filetype:video {topic}",
+        "filetype:video data center",
+        "filetype:video computer",
+        "filetype:video technology",
+        "filetype:video server room",
+    ]
+    unique: list[str] = []
+    seen: set[str] = set()
+    for query in candidates:
+        normalized = " ".join(query.split())
+        key = normalized.casefold()
+        if key not in seen:
+            seen.add(key)
+            unique.append(normalized)
+    return unique
+
+
 def search_commons_video(query: str, workdir: Path, used: set[str]) -> Clip:
     params = {
         "action": "query", "format": "json", "generator": "search",
-        "gsrsearch": query, "gsrnamespace": 6, "gsrlimit": 30,
-        "prop": "imageinfo", "iiprop": "url|mime|extmetadata",
+        "gsrsearch": query if query.startswith("filetype:video ") else f"filetype:video {query}",
+        "gsrnamespace": 6, "gsrlimit": 50,
+        "prop": "imageinfo", "iiprop": "url|mime|size|extmetadata",
     }
     response = requests.get(COMMONS_API, params=params, timeout=45,
                             headers={"User-Agent": USER_AGENT})
     response.raise_for_status()
     pages = (response.json().get("query") or {}).get("pages") or {}
-    candidates = sorted(pages.values(), key=lambda item: item.get("title", ""))
+    candidates = list(pages.values())  # Keep Commons relevance ranking.
     for page in candidates:
         info = (page.get("imageinfo") or [{}])[0]
         mime = info.get("mime", "")
@@ -258,11 +279,19 @@ def render_video(topic: str, narration: str, mode: str, output: Path) -> Path:
                 clip = Clip(clip_path, "Wan2.2 generated scene", "https://github.com/Wan-Video/Wan2.2",
                             "AI-generated", "Wan2.2 Apache-2.0 code; model terms apply", "")
             else:
-                query = f"{topic} {line} video"
-                try:
-                    clip = search_commons_video(query, work, used_sources)
-                except RuntimeError:
-                    clip = search_commons_video(f"{topic} video", work, used_sources)
+                clip = None
+                last_error: RuntimeError | None = None
+                for query in commons_video_queries(topic, line):
+                    try:
+                        clip = search_commons_video(query, work, used_sources)
+                        break
+                    except RuntimeError as error:
+                        last_error = error
+                if clip is None:
+                    raise RuntimeError(
+                        f"No commercially reusable Commons video found after "
+                        f"{len(commons_video_queries(topic, line))} focused and fallback searches."
+                    ) from last_error
                 attributions.append(
                     f"- {clip.title}\n  Author: {clip.author}\n  License: {clip.license_name}\n"
                     f"  License URL: {clip.license_url or 'Not supplied'}\n  Source: {clip.url}"
