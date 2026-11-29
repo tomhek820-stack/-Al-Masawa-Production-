@@ -99,7 +99,7 @@ async def _make_voice(lines: list[str], work: Path) -> tuple[Path, list[list[flo
 def _scene_visual(line: str, index: int) -> dict:
     """Choose a distinct visual grammar from the meaning of each narration line."""
     s = line.lower()
-    if any(word in s for word in ("يقارن", "توقع", "النتيجة", "يقيس")):
+    if any(word in s for word in ("يقارن", "مقارنة", "بدلاً من", "بدلا من", "على عكس", "الفرق بين", "توقع", "النتيجة", "يقيس")):
         return {
             "kind": "pipeline",
             "items": [
@@ -116,15 +116,6 @@ def _scene_visual(line: str, index: int) -> dict:
             "strikeAt": "S+1.1",
         }
     if any(word in s for word in ("منحاز", "خاطئة", "خصوصية")):
-        return {
-            "kind": "steps",
-            "items": [
-                {"text": "فحص البيانات"},
-                {"text": "كشف الانحياز"},
-                {"text": "اختبار مستقل"},
-            ],
-            "stagger": 0.65,
-        }
     if any(word in s for word in ("أمثلة", "بيانات", "تدريب", "النموذج")):
         return {
             "kind": "chips",
