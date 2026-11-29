@@ -59,3 +59,13 @@ python -m pytest -q
 - `QUALITY_REPORT.json`
 - `ATTRIBUTION.txt` لتوضيح أن المشاهد مولّدة بالذكاء الاصطناعي وليست مقاطع خارجية.
 
+
+
+### Extended studio services
+
+- \`engine/selftest.py\`: checks runtime prerequisites before any expensive render begins.
+- \`engine/audio.py\`: masters narration loudness to a consistent delivery target before final muxing.
+- \`engine/render.py\`: isolates the render backend behind a stable interface.
+- \`engine/studio.py\`: exposes a reusable programmatic studio facade.
+- \`engine/publish.py\`: creates a ready-to-review title, description, tags and attribution handoff; it never publishes automatically.
+- Output now includes a runtime preflight record and a publishing package in addition to the video and quality reports.
