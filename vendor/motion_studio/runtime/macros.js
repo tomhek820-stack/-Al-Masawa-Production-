@@ -31,8 +31,9 @@ M.cta=s=>{const sendAt=s.sendAt||'E-1.2';return[
   {type:'shape',w:380,h:20,fill:'c2',y:90,in:'none'},{type:'shape',w:260,h:20,fill:'c1',y:140,in:'none'},{type:'shape',w:170,h:20,fill:'tx',y:190,in:'none'}]},
  {type:'text',text:s.result||'',size:72,color:'c3',y:310,at:`${sendAt}+1.0`,in:'slide-up'},
  {type:'burst',color:'c3',y:-60,at:`${sendAt}+0.6`}];};
-M.outro=s=>[{type:'glow',color:'c1',size:800,strength:.35,in:'fade'},
- {type:'logo',...(s.logo||{}),y:-120,at:'S+0.1'},
- ...(s.title?[{type:'text',text:s.title,size:84,y:130,at:'S+0.5',in:'slide-up'}]:[]),
- ...(s.subtitle?[{type:'text',text:s.subtitle,size:46,color:'mu',y:240,at:'S+0.8',in:'fade',w:880}]:[]),{type:'burst',color:'c3',at:'S+0.3'}];
+M.outro=s=>[{type:'glow',color:'c1',size:760,strength:.3,y:-30,in:'fade'},
+ ...(s.logo&&s.logo.src?[{type:'logo',...s.logo,y:-150,at:'S+0.1'}]:[]),
+ ...(s.title?[{type:'text',text:s.title,size:68,y:-20,at:'S+0.35',in:'slide-up',w:940}]:[]),
+ ...(s.subtitle?[{type:'text',text:s.subtitle,size:36,color:'mu',y:105,at:'S+0.7',in:'fade',w:900}]:[]),
+ {type:'burst',color:'c3',y:-20,at:'S+0.3'}];
 })();
