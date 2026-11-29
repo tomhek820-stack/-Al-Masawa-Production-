@@ -4,6 +4,7 @@ from __future__ import annotations
 import importlib.util
 import shutil
 import sys
+from pathlib import Path
 
 
 def run_preflight() -> dict[str, str]:
@@ -15,7 +16,7 @@ def run_preflight() -> dict[str, str]:
         "requests": "available" if importlib.util.find_spec("requests") else "",
         "playwright": "available" if importlib.util.find_spec("playwright") else "",
     }
-    runtime = __import__("pathlib").Path(__file__).resolve().parent.parent / "vendor" / "motion_studio" / "runtime" / "index.html"
+    runtime = Path(__file__).resolve().parent.parent / "vendor" / "motion_studio" / "runtime" / "index.html"
     checks["motion_runtime"] = str(runtime) if runtime.is_file() else ""
     missing = [name for name, value in checks.items() if not value]
     if missing:
