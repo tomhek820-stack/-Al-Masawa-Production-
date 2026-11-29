@@ -78,3 +78,12 @@ def test_motion_renderer_rejects_stock_video_modes(tmp_path):
 
     with pytest.raises(ValueError, match="motion"):
         render_project("موضوع", "السطر الأول\\nالسطر الثاني", "commons", tmp_path)
+
+
+def test_motion_renderer_selects_varied_storytelling_layouts():
+    from engine.render import _scene_visual
+
+    assert _scene_visual("عندما يخطئ النظام لا تنتهي التجربة", 1)["kind"] == "compare"
+    assert _scene_visual("يقارن النظام بين توقعه والنتيجة", 2)["kind"] == "pipeline"
+    assert _scene_visual("تستخدم أمثلة كثيرة لتعديل النموذج", 3)["kind"] == "chips"
+    assert _scene_visual("قد يتعلم أنماطاً خاطئة بسبب البيانات المنحازة", 4)["kind"] == "steps"
