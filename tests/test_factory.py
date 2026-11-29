@@ -67,7 +67,9 @@ def test_commons_search_uses_video_filter_and_english_fallbacks():
     queries = commons_video_queries("الذكاء الاصطناعي", "يتعلم من الأخطاء")
     assert all(query.startswith("filetype:video ") for query in queries)
     assert "filetype:video data center" in queries
-    assert "filetype:video computer" in queries
+    assert "filetype:video artificial intelligence" in queries
+    assert "title:File:2020-10-27 Datacenter switchback.webm" in queries
+    assert "title:File:Sun-sunchronous orbit of AI data centers.webm" in queries
     assert len(queries) == len(set(queries))
 
 
