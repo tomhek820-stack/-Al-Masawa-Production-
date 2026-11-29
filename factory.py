@@ -403,18 +403,9 @@ def load_narration(narration: str | None = None, narration_file: str | None = No
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Produce an Arabic vertical short video.")
-    parser.add_argument("--topic", required=True)
-    narration_group = parser.add_mutually_exclusive_group(required=True)
-    narration_group.add_argument("--narration")
-    narration_group.add_argument("--narration-file")
-    parser.add_argument("--mode", choices=("auto", "commons", "wan"), default="auto")
-    parser.add_argument("--output", default="output")
-    args = parser.parse_args()
-    narration = load_narration(args.narration, args.narration_file)
-    result = render_video(args.topic, narration, args.mode, Path(args.output))
-    print(f"VIDEO_READY={result}")
-    print(f"VIDEO_DURATION={probe_duration(result):.2f}")
+    """Backward-compatible entry point; the modular engine owns orchestration."""
+    from engine.pipeline import main as engine_main
+    engine_main()
 
 
 if __name__ == "__main__":
