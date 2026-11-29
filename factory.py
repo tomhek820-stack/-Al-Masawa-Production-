@@ -23,171 +23,32 @@ from typing import Iterable
 import edge_tts
 import requests
 
-COMMONS_API = "https://commons.wikimedia.org/w/api.php"
 VOICE = "ar-SA-HamedNeural"
-USER_AGENT = "Al-Masawa-Production/0.1 (+https://github.com/tomhek820-stack/-Al-Masawa-Production-)"
-COMMONS_SESSION = requests.Session()
-COMMONS_SESSION.headers.update({"User-Agent": USER_AGENT})
-COMMONS_RETRY = Retry(
-    total=5, connect=3, read=3, status=5, backoff_factor=1.5,
-    status_forcelist=(429, 500, 502, 503, 504),
-    allowed_methods=frozenset({"GET"}), respect_retry_after_header=True,
-)
-COMMONS_SESSION.mount("https://", HTTPAdapter(max_retries=COMMONS_RETRY))
-COMMONS_RESPONSE_CACHE: dict[str, list[dict]] = {}
-ALLOWED_LICENSE_MARKERS = ("cc0", "cc by", "cc-by", "public domain", "publicdomain", "pd-")
-BLOCKED_LICENSE_MARKERS = ("nc", "noncommercial", "nd", "noderivatives")
-
-
-@dataclass
-class Clip:
-    path: Path
-    title: str
-    url: str
-    author: str
-    license_name: str
-    license_url: str
-
 
 def run(command: list[str], *, cwd: Path | None = None) -> None:
     subprocess.run(command, cwd=str(cwd) if cwd else None, check=True)
 
-
 def probe_duration(path: Path) -> float:
-    result = subprocess.run(
-        ["ffprobe", "-v", "error", "-show_entries", "format=duration",
-         "-of", "default=noprint_wrappers=1:nokey=1", str(path)],
-        check=True, capture_output=True, text=True,
-    )
+    result = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
+        "-of", "default=noprint_wrappers=1:nokey=1", str(path)],
+        check=True, capture_output=True, text=True)
     return float(result.stdout.strip())
 
-
 def split_scenes(narration: str) -> list[str]:
-    # Accept real line breaks and escaped line-break sequences from workflow inputs.
-    normalized = narration.replace("\r\n", "\n").replace("\r", "\n")
-    normalized = normalized.replace("\\n", "\n")
-    return [
-        re.sub(r"\s+", " ", line).strip()
-        for line in normalized.splitlines()
-        if line.strip()
-    ]
+    normalized = narration.replace("\r\n", "\n").replace("\r", "\n").replace("\\n", "\n")
+    return [re.sub(r"\s+", " ", line).strip() for line in normalized.splitlines() if line.strip()]
 
-def license_is_commercially_usable(name: str) -> bool:
-    value = (name or "").strip().lower()
-    if not value or any(marker in value for marker in BLOCKED_LICENSE_MARKERS):
-        return False
-    return any(marker in value for marker in ALLOWED_LICENSE_MARKERS)
-
-
-def _metadata(info: dict, key: str) -> str:
-    return str((info.get("extmetadata") or {}).get(key, {}).get("value", "")).strip()
-
-
-def commons_video_queries(topic: str, scene: str) -> list[str]:
-    # Arabic topic terms often have few Commons matches. Search broad English
-    # equivalents and finish with two known, freely licensed technical clips.
-    candidates = [
-        f"filetype:video {topic} {scene}",
-        f"filetype:video {topic}",
-        "filetype:video artificial intelligence",
-        "filetype:video machine learning",
-        "filetype:video AI data center",
-        "filetype:video data center",
-        "filetype:video computer network",
-        "filetype:video server room",
-        "filetype:video technology",
-        "title:File:2020-10-27 Datacenter switchback.webm",
-        "title:File:Sun-sunchronous orbit of AI data centers.webm",
-    ]
-    unique: list[str] = []
-    seen: set[str] = set()
-    for query in candidates:
-        normalized = " ".join(query.split())
-        key = normalized.casefold()
-        if key not in seen:
-            seen.add(key)
-            unique.append(normalized)
-    return unique
-
-
-def is_video_media(info: dict) -> bool:
-    mime = str(info.get("mime", "")).lower()
-    media_type = str(info.get("mediatype", "")).upper()
-    source = str(info.get("url", ""))
-    extension = Path(source.split("?")[0]).suffix.lower()
+def build_visual_prompt(topic: str, narration: str, index: int) -> str:
+    subject = " ".join((topic.strip(), narration.strip()))
     return (
-        media_type == "VIDEO"
-        or mime in {"video/mp4", "video/webm", "video/ogg", "application/ogg"}
-        or extension in {".mp4", ".webm", ".ogv", ".ogg", ".mov", ".m4v"}
+        "Photorealistic live-action documentary footage, not animation or illustration. "
+        "One coherent cinematic shot for a vertical 9:16 technology documentary. "
+        "Show this real-world subject: " + subject + ". "
+        "Believable physical environments, natural movement, authentic materials, realistic lighting, "
+        "subtle cinematic camera movement, physically plausible motion and detailed composition. "
+        "Shot " + str(index) + ". No captions, subtitles, logos, watermarks, UI text, collage, "
+        "slideshow or still-image pan effect."
     )
-
-
-def search_commons_video(query: str, workdir: Path, used: set[str]) -> Clip:
-    if query.startswith("title:"):
-        # A direct title lookup is a deterministic fallback if search ranking
-        # does not surface a known compatible technical clip.
-        params = {
-            "action": "query", "format": "json", "titles": query[len("title:"):],
-            "prop": "imageinfo", "iiprop": "url|mime|mediatype|size|extmetadata",
-        }
-    else:
-        params = {
-            "action": "query", "format": "json", "generator": "search",
-            "gsrsearch": query if query.startswith("filetype:video ") else f"filetype:video {query}",
-            "gsrnamespace": 6, "gsrlimit": 100,
-            "prop": "imageinfo", "iiprop": "url|mime|mediatype|size|extmetadata",
-        }
-    if query in COMMONS_RESPONSE_CACHE:
-        candidates = COMMONS_RESPONSE_CACHE[query]
-    else:
-        response = COMMONS_SESSION.get(COMMONS_API, params=params, timeout=(20, 90))
-        response.raise_for_status()
-        pages = (response.json().get("query") or {}).get("pages") or {}
-        candidates = list(pages.values())  # Keep Commons relevance ranking.
-        COMMONS_RESPONSE_CACHE[query] = candidates
-    for page in candidates:
-        info = (page.get("imageinfo") or [{}])[0]
-        source = info.get("url", "")
-        if not source or source in used or not is_video_media(info):
-            continue
-        try:
-            if int(info.get("size", 0) or 0) > 180 * 1024 * 1024:
-                continue
-        except (TypeError, ValueError):
-            pass
-        license_name = _metadata(info, "LicenseShortName") or _metadata(info, "UsageTerms")
-        if not license_is_commercially_usable(license_name):
-            continue
-        author = _metadata(info, "Artist") or "Unknown author"
-        license_url = _metadata(info, "LicenseUrl")
-        title = page.get("title", "Untitled Commons video")
-        destination = workdir / f"source_{len(used):03d}{Path(source.split('?')[0]).suffix or '.video'}"
-        try:
-            with COMMONS_SESSION.get(source, stream=True, timeout=(30, 180)) as media:
-                media.raise_for_status()
-                length = int(media.headers.get("Content-Length", "0") or 0)
-                if length > 180 * 1024 * 1024:
-                    continue
-                written = 0
-                with destination.open("wb") as handle:
-                    for chunk in media.iter_content(1024 * 1024):
-                        if not chunk:
-                            continue
-                        written += len(chunk)
-                        if written > 180 * 1024 * 1024:
-                            raise ValueError("Source clip exceeds 180 MiB limit")
-                        handle.write(chunk)
-            if destination.stat().st_size < 4096:
-                destination.unlink(missing_ok=True)
-                continue
-            run(["ffprobe", "-v", "error", "-i", str(destination)])
-        except Exception:
-            destination.unlink(missing_ok=True)
-            continue
-        used.add(source)
-        return Clip(destination, title, source, author, license_name, license_url)
-    raise RuntimeError(f"No usable, commercially compatible video found on Wikimedia Commons for: {query}")
-
 
 def wan_python() -> str:
     return os.getenv("WAN2_2_PYTHON", sys.executable)
@@ -291,23 +152,21 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 
 
 def render_video(topic: str, narration: str, mode: str, output: Path) -> Path:
+    """Generate every visual scene with Wan2.2; internet footage is forbidden."""
+    if mode not in {"ai", "auto", "wan"}:
+        raise ValueError("AI-generated video only. Commons, stock and internet clips are disabled.")
+    if not gpu_wan_ready():
+        raise RuntimeError(
+            "AI video generation unavailable: configure a self-hosted NVIDIA runner with Wan2.2, "
+            "CUDA, local model weights and at least 24GB VRAM. No internet-footage or still-image fallback exists."
+        )
     scenes = split_scenes(narration)
-    if not scenes:
-        raise ValueError("Narration is empty. Add one or more lines of Arabic narration.")
     if len(scenes) < 2:
-        raise ValueError("Use at least two narration lines so the video can be divided into scenes.")
+        raise ValueError("Use at least two narration lines to create separate AI-generated scenes.")
     output.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix="almasawa-") as temp:
+    with tempfile.TemporaryDirectory(prefix="almasawa-ai-") as temp:
         work = Path(temp)
-        audio_files: list[Path] = []
-        video_files: list[Path] = []
-        audio_durations: list[float] = []
-        word_timings: list[list[dict]] = []
-        attributions: list[str] = []
-        use_wan = mode == "wan" or (mode == "auto" and gpu_wan_ready())
-        if mode == "wan" and not gpu_wan_ready():
-            raise RuntimeError("WAN mode requested, but no prepared Wan2.2 runner with >=24GB VRAM is available.")
-        used_sources: set[str] = set()
+        audio_files, video_files, audio_durations, word_timings = [], [], [], []
         for index, line in enumerate(scenes):
             audio = work / f"voice_{index:03d}.mp3"
             import asyncio
@@ -316,81 +175,40 @@ def render_video(topic: str, narration: str, mode: str, output: Path) -> Path:
             duration = probe_duration(audio)
             audio_files.append(audio)
             audio_durations.append(duration)
-            if use_wan:
-                clip_path = work / f"wan_{index:03d}.mp4"
-                generate_wan_clip(line, clip_path)
-                clip = Clip(clip_path, "Wan2.2 generated scene", "https://github.com/Wan-Video/Wan2.2",
-                            "AI-generated", "Wan2.2 Apache-2.0 code; model terms apply", "")
-            else:
-                clip = None
-                last_error: RuntimeError | None = None
-                for query in commons_video_queries(topic, line):
-                    try:
-                        clip = search_commons_video(query, work, used_sources)
-                        break
-                    except RuntimeError as error:
-                        last_error = error
-                if clip is None:
-                    raise RuntimeError(
-                        f"No commercially reusable Commons video found after "
-                        f"{len(commons_video_queries(topic, line))} focused and fallback searches."
-                    ) from last_error
-                attributions.append(
-                    f"- {clip.title}\n  Author: {clip.author}\n  License: {clip.license_name}\n"
-                    f"  License URL: {clip.license_url or 'Not supplied'}\n  Source: {clip.url}"
-                )
+            generated = work / f"ai_scene_{index:03d}.mp4"
+            generate_wan_clip(build_visual_prompt(topic, line, index + 1), generated)
             segment = work / f"segment_{index:03d}.mp4"
-            run([
-                "ffmpeg", "-y", "-stream_loop", "-1", "-i", str(clip.path),
+            run(["ffmpeg", "-y", "-stream_loop", "-1", "-i", str(generated),
                 "-t", f"{duration:.3f}", "-vf",
                 "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,fps=30,setsar=1",
                 "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
-                "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(segment),
-            ])
+                "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(segment)])
             video_files.append(segment)
-        video_list = work / "videos.txt"
-        video_list.write_text("".join(f"file '{p.as_posix()}'\n" for p in video_files), encoding="utf-8")
-        audio_list = work / "audio.txt"
-        audio_list.write_text("".join(f"file '{p.as_posix()}'\n" for p in audio_files), encoding="utf-8")
-        silent_video = work / "joined.mp4"
-        joined_audio = work / "narration.m4a"
-        run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(video_list),
-             "-c", "copy", str(silent_video)])
-        run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(audio_list),
-             "-c:a", "aac", "-b:a", "192k", str(joined_audio)])
+        video_list, audio_list = work / "videos.txt", work / "audio.txt"
+        video_list.write_text("".join(f"file '{p.as_posix()}'\\n" for p in video_files), encoding="utf-8")
+        audio_list.write_text("".join(f"file '{p.as_posix()}'\\n" for p in audio_files), encoding="utf-8")
+        silent_video, joined_audio = work / "joined.mp4", work / "narration.m4a"
+        run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(video_list), "-c", "copy", str(silent_video)])
+        run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(audio_list), "-c:a", "aac", "-b:a", "192k", str(joined_audio)])
         subtitles = work / "captions.ass"
         write_subtitles(word_timings, audio_durations, subtitles)
         final = output / "abu-mohammed-tech.mp4"
         fonts_dir = "/usr/share/fonts/truetype/noto"
-        run([
-            "ffmpeg", "-y", "-i", str(silent_video), "-i", str(joined_audio),
+        run(["ffmpeg", "-y", "-i", str(silent_video), "-i", str(joined_audio),
             "-vf", f"subtitles={subtitles.as_posix()}:fontsdir={fonts_dir}",
-            "-map", "0:v:0", "-map", "1:a:0", "-c:v", "libx264",
-            "-preset", "veryfast", "-crf", "21", "-pix_fmt", "yuv420p",
-            "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart",
-            str(final),
-        ])
+            "-map", "0:v:0", "-map", "1:a:0", "-c:v", "libx264", "-preset", "veryfast",
+            "-crf", "21", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k",
+            "-shortest", "-movflags", "+faststart", str(final)])
         if probe_duration(final) < 1:
             raise RuntimeError("Rendered MP4 failed duration validation.")
-        if attributions:
-            (output / "ATTRIBUTION.txt").write_text(
-                "Media attribution — review before commercial publication\n\n" +
-                "\n\n".join(attributions) + "\n", encoding="utf-8"
-            )
-        else:
-            (output / "ATTRIBUTION.txt").write_text(
-                "Wan2.2-generated scenes. No external stock footage used. "
-                "Review Wan2.2 code and model license terms before publication.\n",
-                encoding="utf-8"
-            )
-        report = {
-            "topic": topic, "mode": "wan2.2" if use_wan else "wikimedia-commons",
+        (output / "ATTRIBUTION.txt").write_text(
+            "All scenes are AI-generated with Wan2.2. No internet clips or stock footage used. "
+            "Review model and weights license terms before publication.\\n", encoding="utf-8")
+        report = {"topic": topic, "mode": "ai-generated-wan2.2",
+            "visual_source_policy": "ai_generated_only", "external_video_sources": [],
             "scenes": len(scenes), "duration_seconds": round(probe_duration(final), 2),
-            "resolution": "1080x1920", "fps": 30, "file": final.name,
-        }
-        (output / "production-report.json").write_text(
-            json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8"
-        )
+            "resolution": "1080x1920", "fps": 30, "file": final.name}
+        (output / "production-report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
         return final
 
 
