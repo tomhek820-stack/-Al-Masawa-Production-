@@ -1,11 +1,171 @@
-"""Rendering adapter separating studio orchestration from render backends."""
+"""Storyboard-driven motion renderer based on the MIT Motion Studio runtime.
+
+This backend creates original animated vector/UI scenes locally with Chromium+FFmpeg.
+It never downloads or inserts third-party video footage. It is a motion-graphics
+alternative, not a claim of photorealistic AI video generation.
+"""
 from __future__ import annotations
 
+import asyncio
+import json
+import re
+import shutil
+import subprocess
+import tempfile
 from pathlib import Path
+
+from vendor.motion_studio.engine.render import render as render_storyboard
+
+
+def _lines(narration: str) -> list[str]:
+    normalized = narration.replace("\\r\\n", "\\n").replace("\\r", "\\n").replace("\\\\n", "\\n")
+    lines = [re.sub(r"\\s+", " ", line).strip() for line in normalized.splitlines() if line.strip()]
+    if len(lines) < 2:
+        raise ValueError("يحتاج محرك الموشن إلى سطرين على الأقل لتكوين مشاهد مترابطة.")
+    return lines
+
+
+def _icon(line: str) -> str:
+    s = line.lower()
+    choices = [
+        (("هاتف", "جوال", "تطبيق", "اندرويد"), "phone"),
+        (("ذكاء", "تعلم", "نموذج", "بيانات"), "chip"),
+        (("كود", "برمج", "شفرة", "مطور"), "code"),
+        (("خطأ", "مشكلة", "فشل", "تحذير"), "shield"),
+        (("حماية", "أمان", "خصوص", "كلمة مرور"), "lock"),
+        (("شبكة", "انترنت", "اتصال"), "globe"),
+        (("صوت", "تحدث", "تعليق"), "mic"),
+        (("مال", "ربح", "سعر"), "money"),
+        (("وقت", "سرعة"), "clock"),
+        (("ملف", "مجلد"), "folder"),
+        (("فيديو", "مشهد", "كاميرا"), "camera"),
+        (("صورة", "تصميم"), "image"),
+    ]
+    for words, icon in choices:
+        if any(word in s for word in words):
+            return icon
+    return "spark"
+
+
+def _headline(line: str, limit: int = 5) -> str:
+    words = re.sub(r"[،؛:!?؟…]", " ", line).split()
+    return " ".join(words[:limit]) or "الفكرة ببساطة"
+
+
+async def _make_voice(lines: list[str], work: Path) -> tuple[Path, list[list[float]]]:
+    from factory import synthesize_voice
+
+    clips: list[Path] = []
+    durations: list[float] = []
+    for index, line in enumerate(lines):
+        clip = work / f"voice_{index:03d}.mp3"
+        await synthesize_voice(line, clip)
+        probe = subprocess.run(
+            ["ffprobe", "-v", "error", "-show_entries", "format=duration",
+             "-of", "default=noprint_wrappers=1:nokey=1", str(clip)],
+            check=True, capture_output=True, text=True,
+        )
+        durations.append(float(probe.stdout.strip()))
+        clips.append(clip)
+
+    audio = work / "voice.mp3"
+    args = ["ffmpeg", "-y"]
+    filters = []
+    concat_inputs = []
+    input_index = 0
+    for i, clip in enumerate(clips):
+        args += ["-i", str(clip)]
+        filters.append(f"[{input_index}:a]aresample=24000,aformat=channel_layouts=mono[a{input_index}]")
+        concat_inputs.append(f"[a{input_index}]")
+        input_index += 1
+        # Explicit inter-sentence pause gives the storyboard exact line timing.
+        args += ["-f", "lavfi", "-t", "0.55", "-i", "anullsrc=r=24000:cl=mono"]
+        filters.append(f"[{input_index}:a]aresample=24000,aformat=channel_layouts=mono[s{input_index}]")
+        concat_inputs.append(f"[s{input_index}]")
+        input_index += 1
+    filters.append("".join(concat_inputs) + f"concat=n={len(concat_inputs)}:v=0:a=1[out]")
+    args += ["-filter_complex", ";".join(filters), "-map", "[out]", "-c:a", "libmp3lame",
+             "-b:a", "96k", str(audio)]
+    subprocess.run(args, check=True, capture_output=True, text=True)
+
+    timing = []
+    cursor = 0.0
+    for duration in durations:
+        timing.append([round(cursor, 3), round(cursor + duration, 3)])
+        cursor += duration + 0.55
+    return audio, timing
 
 
 def render_project(topic: str, narration: str, mode: str, output_dir: Path) -> Path:
-    # Backend selection remains centralized in the proven factory renderer:
-    # Wan2.2 when explicitly requested/available, otherwise licensed Commons video.
-    from factory import render_video
-    return render_video(topic, narration, mode, output_dir)
+    if mode not in {"motion", "auto"}:
+        raise ValueError("المحرك الحالي يعمل بوضع motion فقط؛ لا توجد لقطات إنترنت أو fallback إلى Wan2.2.")
+    lines = _lines(narration)
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    with tempfile.TemporaryDirectory(prefix="almasawa-motion-") as temp:
+        work = Path(temp)
+        project = work / "project"
+        project.mkdir()
+        (project / "script.txt").write_text("\\n".join(lines) + "\\n", encoding="utf-8")
+        audio, timing = asyncio.run(_make_voice(lines, work))
+        shutil.copy2(audio, project / "voice.mp3")
+
+        scenes = []
+        for index, line in enumerate(lines, start=1):
+            scenes.append({
+                "id": f"scene-{index:02d}",
+                "lines": [index],
+                "kind": "big-text",
+                "icon": _icon(line),
+                "text": _headline(line, 4),
+                "headline": _headline(line, 6),
+                "accent": ["c1", "c2", "c3", "c4"][(index - 1) % 4],
+            })
+        scenes[-1] = {
+            "id": "outro",
+            "lines": [len(lines)],
+            "kind": "outro",
+            "title": "أبو محمد تك",
+            "subtitle": "تابعنا للمزيد من التقنية والذكاء الاصطناعي",
+            "headline": False,
+        }
+        storyboard = {
+            "meta": {"title": topic, "format": "9:16", "theme": "midnight", "lang": "ar", "fps": 30},
+            "audio": "voice.mp3",
+            "script": "script.txt",
+            "timing": timing,
+            "captions": {"mode": "karaoke"},
+            "scenes": scenes,
+        }
+        (project / "storyboard.json").write_text(
+            json.dumps(storyboard, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8"
+        )
+        result = render_storyboard(project, out=project / "build" / "video.mp4", workers=2)
+        rendered = Path(result["video"])
+        if not rendered.is_file() or rendered.stat().st_size < 100_000:
+            raise RuntimeError("محرك Chromium لم ينتج ملف فيديو صالحاً.")
+        final = output_dir / "abu-mohammed-tech.mp4"
+        shutil.copy2(rendered, final)
+        shutil.copy2(project / "storyboard.json", output_dir / "storyboard.json")
+        (output_dir / "ATTRIBUTION.txt").write_text(
+            "Visuals: original vector/UI motion graphics rendered locally by the vendored MIT Motion Studio runtime. "
+            "No internet video clips, stock footage, Wikimedia media or downloaded visual assets were used.\\n"
+            "This output is motion graphics, not photorealistic AI-generated live-action footage.\\n",
+            encoding="utf-8",
+        )
+        report = {
+            "topic": topic,
+            "mode": "storyboard-motion-graphics",
+            "visual_source_policy": "original_generated_motion_graphics_only",
+            "external_video_sources": [],
+            "scenes": len(scenes),
+            "duration_seconds": result["duration"],
+            "resolution": "1080x1920",
+            "fps": 30,
+            "renderer": "Chromium deterministic timeline + FFmpeg",
+            "file": final.name,
+        }
+        (output_dir / "production-report.json").write_text(
+            json.dumps(report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8"
+        )
+        return final
