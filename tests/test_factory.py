@@ -19,3 +19,21 @@ def test_commercial_licenses_are_filtered():
 def test_ass_timestamp_format():
     assert ass_timestamp(0) == "0:00:00.00"
     assert ass_timestamp(61.239) == "0:01:01.24"
+
+
+
+def test_word_boundary_subtitles_are_written_with_real_timing():
+    from factory import write_subtitles
+    from pathlib import Path
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as directory:
+        target = Path(directory) / "captions.ass"
+        write_subtitles(
+            [[{"offset": 10_000_000, "duration": 5_000_000, "text": "مرحباً"}]],
+            [2.0],
+            target,
+        )
+        rendered = target.read_text(encoding="utf-8")
+        assert "مرحباً" in rendered
+        assert "0:00:01.00" in rendered
