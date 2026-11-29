@@ -18,8 +18,8 @@ from vendor.motion_studio.engine.render import render as render_storyboard
 
 
 def _lines(narration: str) -> list[str]:
-    normalized = narration.replace("\\r\\n", "\\n").replace("\\r", "\\n").replace("\\\\n", "\\n")
-    lines = [re.sub(r"\\s+", " ", line).strip() for line in normalized.splitlines() if line.strip()]
+    normalized = narration.replace("\r\n", "\n").replace("\r", "\n").replace("\\n", "\n")
+    lines = [re.sub(r"\s+", " ", line).strip() for line in normalized.splitlines() if line.strip()]
     if len(lines) < 2:
         raise ValueError("يحتاج محرك الموشن إلى سطرين على الأقل لتكوين مشاهد مترابطة.")
     return lines
@@ -106,7 +106,7 @@ def render_project(topic: str, narration: str, mode: str, output_dir: Path) -> P
         work = Path(temp)
         project = work / "project"
         project.mkdir()
-        (project / "script.txt").write_text("\\n".join(lines) + "\\n", encoding="utf-8")
+        (project / "script.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
         audio, timing = asyncio.run(_make_voice(lines, work))
         shutil.copy2(audio, project / "voice.mp3")
 
@@ -138,7 +138,7 @@ def render_project(topic: str, narration: str, mode: str, output_dir: Path) -> P
             "scenes": scenes,
         }
         (project / "storyboard.json").write_text(
-            json.dumps(storyboard, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8"
+            json.dumps(storyboard, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )
         result = render_storyboard(project, out=project / "build" / "video.mp4", workers=2)
         rendered = Path(result["video"])
