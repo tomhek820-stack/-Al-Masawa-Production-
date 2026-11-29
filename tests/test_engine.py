@@ -22,7 +22,7 @@ def test_planner_rejects_single_scene():
 
 
 def test_parse_fraction_handles_invalid_values():
-    assert parse_fraction("30000/1001") == pytest.approx(29.970)
+    assert parse_fraction("30000/1001") == pytest.approx(30000 / 1001)
     assert parse_fraction("0/0") == 0
     assert parse_fraction("invalid") == 0
 
