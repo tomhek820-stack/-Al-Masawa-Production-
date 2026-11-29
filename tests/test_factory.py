@@ -65,7 +65,10 @@ def test_commons_search_uses_video_filter_and_english_fallbacks():
     from factory import commons_video_queries
 
     queries = commons_video_queries("الذكاء الاصطناعي", "يتعلم من الأخطاء")
-    assert all(query.startswith("filetype:video ") for query in queries)
+    assert all(
+        query.startswith("filetype:video ") or query.startswith("title:File:")
+        for query in queries
+    )
     assert "filetype:video data center" in queries
     assert "filetype:video artificial intelligence" in queries
     assert "title:File:2020-10-27 Datacenter switchback.webm" in queries
