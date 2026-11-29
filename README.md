@@ -41,7 +41,8 @@
 
 الإعداد الافتراضي المتوقع على مشغل GPU:
 - `WAN2_2_REPO=/opt/Wan2.2`
-- `WAN2_2_CKPT=/opt/models/Wan2.2-TI2V-5B`\n- `WAN2_2_PYTHON=/opt/Wan2.2/.venv/bin/python` (بيئة Python التي تحتوي PyTorch وWan2.2)
+- `WAN2_2_CKPT=/opt/models/Wan2.2-TI2V-5B`
+- `WAN2_2_PYTHON=/opt/Wan2.2/.venv/bin/python` (بيئة Python التي تحتوي PyTorch وWan2.2)
 
 لا ينزّل النظام أوزان Wan تلقائياً، ولا يحاول تنزيلها إلى هاتفك. عند اختيار `auto` وعدم توفر GPU أو الأوزان، ينتقل إلى فيديوهات Commons. عند اختيار `wan` صراحةً، يظهر خطأ واضح بدلاً من الرجوع الصامت.
 
