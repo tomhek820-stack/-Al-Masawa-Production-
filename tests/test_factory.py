@@ -47,6 +47,6 @@ def test_narration_file_preserves_scene_line_breaks():
 
     with tempfile.TemporaryDirectory() as directory:
         narration_file = Path(directory) / "narration.txt"
-        narration_file.write_text("المشهد الأول\\nالمشهد الثاني\\nالمشهد الثالث", encoding="utf-8")
+        narration_file.write_text("المشهد الأول\nالمشهد الثاني\nالمشهد الثالث", encoding="utf-8")
         narration = load_narration(narration_file=str(narration_file))
         assert len(split_scenes(narration)) == 3
