@@ -31,7 +31,7 @@ def produce(config: ProductionConfig) -> ProductionResult:
             }
             for scene in plan
         ],
-    }, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     video = render_video(config.topic, config.narration, config.mode, config.output_dir)
     duration, checks = inspect_video(
@@ -54,12 +54,12 @@ def produce(config: ProductionConfig) -> ProductionResult:
         "file": video.name,
         "file_size_bytes": video.stat().st_size,
     })
-    report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     (config.output_dir / "QUALITY_REPORT.json").write_text(json.dumps({
         "status": "passed",
         "video": video.name,
         "checks": [check.to_dict() for check in checks],
-    }, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return result
 
 
