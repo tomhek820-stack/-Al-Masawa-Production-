@@ -10,13 +10,17 @@ from engine import __version__
 from engine.contracts import ProductionConfig, ProductionResult
 from engine.planning import build_scene_plan
 from engine.quality import inspect_video
+from engine.render import render_project
+from engine.selftest import run_preflight
+from engine.publish import create_publish_package
 
 
 def produce(config: ProductionConfig) -> ProductionResult:
-    # Import lazily to preserve the legacy factory API and avoid circular imports.
-    from factory import render_video
-
     config.output_dir.mkdir(parents=True, exist_ok=True)
+    preflight = run_preflight()
+    (config.output_dir / "runtime-preflight.json").write_text(
+        json.dumps(preflight, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
     plan = build_scene_plan(config.topic, config.narration)
     plan_path = config.output_dir / "scene-plan.json"
     plan_path.write_text(json.dumps({
@@ -33,7 +37,7 @@ def produce(config: ProductionConfig) -> ProductionResult:
         ],
     }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
-    video = render_video(config.topic, config.narration, config.mode, config.output_dir)
+    video = render_project(config.topic, config.narration, config.mode, config.output_dir)
     duration, checks = inspect_video(
         video, width=config.width, height=config.height, fps=config.fps
     )
@@ -60,6 +64,7 @@ def produce(config: ProductionConfig) -> ProductionResult:
         "video": video.name,
         "checks": [check.to_dict() for check in checks],
     }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    create_publish_package(config.topic, config.output_dir, video)
     return result
 
 
