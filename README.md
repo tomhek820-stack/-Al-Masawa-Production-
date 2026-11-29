@@ -82,3 +82,18 @@ Production search now asks Wikimedia Commons for `filetype:video` results and re
 
 
 Commons video MIME handling accepts OGV files reported as `application/ogg`, and oversized media is filtered using the API-reported file size before download.
+
+
+## Professional modular engine
+
+The production entry point is now `python -m engine`. The legacy `python -m factory` command remains compatible and delegates to the same engine.
+
+The engine is organized into independently testable layers:
+
+- `engine/contracts.py`: typed scene, configuration, quality-check and result contracts.
+- `engine/planning.py`: deterministic scene segmentation and a structured scene plan before rendering.
+- `factory.py`: media acquisition, license filtering, Arabic voice generation, subtitle timing and FFmpeg assembly.
+- `engine/quality.py`: strict ffprobe checks for portrait resolution, frame rate, H.264 video, AAC audio and valid duration.
+- `engine/pipeline.py`: orchestration, quality gate and versioned production reports.
+
+Each successful production now emits `scene-plan.json`, `production-report.json` and `QUALITY_REPORT.json` alongside the MP4 and attribution. The pipeline fails rather than publishing a video that does not pass the media quality gate. Scene timing estimates are planning metadata only; final subtitle timing continues to come from the actual TTS word-boundary events.
