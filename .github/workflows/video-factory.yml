@@ -84,7 +84,12 @@ jobs:
           WAN2_2_CKPT: /opt/models/Wan2.2-TI2V-5B
           WAN2_2_PYTHON: /opt/Wan2.2/.venv/bin/python
         run: |
-          python -m factory             --topic "$VIDEO_TOPIC"             --narration "$VIDEO_NARRATION"             --mode "$VIDEO_MODE"             --output output
+          printf '%s' "$VIDEO_NARRATION" > narration.txt
+          python -m factory \
+            --topic "$VIDEO_TOPIC" \
+            --narration-file narration.txt \
+            --mode "$VIDEO_MODE" \
+            --output output
       - name: Upload final MP4 and attributions
         if: always()
         uses: actions/upload-artifact@v4
