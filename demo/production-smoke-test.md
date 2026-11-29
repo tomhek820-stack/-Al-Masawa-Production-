@@ -18,3 +18,5 @@ Retest after multiline narration transport fix.
 
 
 The modular engine entry point is validated with `python -m engine`; production artifacts include the scene plan and strict media quality reports.
+
+The extended studio release adds narration loudness mastering, preflight diagnostics and a publish-ready metadata package.
