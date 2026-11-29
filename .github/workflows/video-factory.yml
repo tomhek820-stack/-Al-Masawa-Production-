@@ -72,6 +72,7 @@ jobs:
           nvidia-smi
           test -d "${WAN2_2_REPO:-/opt/Wan2.2}"
           test -d "${WAN2_2_CKPT:-/opt/models/Wan2.2-TI2V-5B}"
+          test -x "${WAN2_2_PYTHON:-/opt/Wan2.2/.venv/bin/python}"
       - run: python -m pip install --upgrade pip
       - run: pip install -r requirements.txt
       - name: Produce video
@@ -81,6 +82,7 @@ jobs:
           VIDEO_MODE: ${{ inputs.mode }}
           WAN2_2_REPO: /opt/Wan2.2
           WAN2_2_CKPT: /opt/models/Wan2.2-TI2V-5B
+          WAN2_2_PYTHON: /opt/Wan2.2/.venv/bin/python
         run: |
           python -m factory             --topic "$VIDEO_TOPIC"             --narration "$VIDEO_NARRATION"             --mode "$VIDEO_MODE"             --output output
       - name: Upload final MP4 and attributions
