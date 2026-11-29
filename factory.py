@@ -1,0 +1,300 @@
+"""Al-Masawa Production video factory.
+
+CPU path: licensed real video clips from Wikimedia Commons + Edge TTS + FFmpeg.
+Optional GPU path: Wan2.2 TI2V-5B, only when a compatible local runner is prepared.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Iterable
+
+import edge_tts
+import requests
+
+COMMONS_API = "https://commons.wikimedia.org/w/api.php"
+VOICE = "ar-SA-HamedNeural"
+USER_AGENT = "Al-Masawa-Production/0.1 (video creation; contact via GitHub)"
+ALLOWED_LICENSE_MARKERS = ("cc0", "cc by", "cc-by", "public domain", "publicdomain", "pd-")
+BLOCKED_LICENSE_MARKERS = ("nc", "noncommercial", "nd", "noderivatives")
+
+
+@dataclass
+class Clip:
+    path: Path
+    title: str
+    url: str
+    author: str
+    license_name: str
+    license_url: str
+
+
+def run(command: list[str], *, cwd: Path | None = None) -> None:
+    subprocess.run(command, cwd=str(cwd) if cwd else None, check=True)
+
+
+def probe_duration(path: Path) -> float:
+    result = subprocess.run(
+        ["ffprobe", "-v", "error", "-show_entries", "format=duration",
+         "-of", "default=noprint_wrappers=1:nokey=1", str(path)],
+        check=True, capture_output=True, text=True,
+    )
+    return float(result.stdout.strip())
+
+
+def split_scenes(narration: str) -> list[str]:
+    return [re.sub(r"\s+", " ", line).strip() for line in narration.splitlines() if line.strip()]
+
+
+def license_is_commercially_usable(name: str) -> bool:
+    value = (name or "").strip().lower()
+    if not value or any(marker in value for marker in BLOCKED_LICENSE_MARKERS):
+        return False
+    return any(marker in value for marker in ALLOWED_LICENSE_MARKERS)
+
+
+def _metadata(info: dict, key: str) -> str:
+    return str((info.get("extmetadata") or {}).get(key, {}).get("value", "")).strip()
+
+
+def search_commons_video(query: str, workdir: Path, used: set[str]) -> Clip:
+    params = {
+        "action": "query", "format": "json", "generator": "search",
+        "gsrsearch": query, "gsrnamespace": 6, "gsrlimit": 30,
+        "prop": "imageinfo", "iiprop": "url|mime|extmetadata",
+    }
+    response = requests.get(COMMONS_API, params=params, timeout=45,
+                            headers={"User-Agent": USER_AGENT})
+    response.raise_for_status()
+    pages = (response.json().get("query") or {}).get("pages") or {}
+    candidates = sorted(pages.values(), key=lambda item: item.get("title", ""))
+    for page in candidates:
+        info = (page.get("imageinfo") or [{}])[0]
+        mime = info.get("mime", "")
+        if mime not in ("video/mp4", "video/webm", "video/ogg"):
+            continue
+        source = info.get("url", "")
+        if not source or source in used:
+            continue
+        license_name = _metadata(info, "LicenseShortName") or _metadata(info, "UsageTerms")
+        if not license_is_commercially_usable(license_name):
+            continue
+        author = _metadata(info, "Artist") or "Unknown author"
+        license_url = _metadata(info, "LicenseUrl")
+        title = page.get("title", "Untitled Commons video")
+        destination = workdir / f"source_{len(used):03d}{Path(source.split('?')[0]).suffix or '.video'}"
+        try:
+            with requests.get(source, stream=True, timeout=(30, 120),
+                              headers={"User-Agent": USER_AGENT}) as media:
+                media.raise_for_status()
+                length = int(media.headers.get("Content-Length", "0") or 0)
+                if length > 180 * 1024 * 1024:
+                    continue
+                written = 0
+                with destination.open("wb") as handle:
+                    for chunk in media.iter_content(1024 * 1024):
+                        if not chunk:
+                            continue
+                        written += len(chunk)
+                        if written > 180 * 1024 * 1024:
+                            raise ValueError("Source clip exceeds 180 MiB limit")
+                        handle.write(chunk)
+            if destination.stat().st_size < 4096:
+                destination.unlink(missing_ok=True)
+                continue
+            run(["ffprobe", "-v", "error", "-i", str(destination)])
+        except Exception:
+            destination.unlink(missing_ok=True)
+            continue
+        used.add(source)
+        return Clip(destination, title, source, author, license_name, license_url)
+    raise RuntimeError(f"No usable, commercially compatible video found on Wikimedia Commons for: {query}")
+
+
+def gpu_wan_ready() -> bool:
+    repo = Path(os.getenv("WAN2_2_REPO", "/opt/Wan2.2"))
+    ckpt = Path(os.getenv("WAN2_2_CKPT", "/opt/models/Wan2.2-TI2V-5B"))
+    if not (repo.joinpath("generate.py").is_file() and ckpt.is_dir()):
+        return False
+    try:
+        import torch
+        return torch.cuda.is_available() and torch.cuda.get_device_properties(0).total_memory >= 24 * 1024**3
+    except Exception:
+        return False
+
+
+def generate_wan_clip(prompt: str, destination: Path) -> Path:
+    repo = Path(os.getenv("WAN2_2_REPO", "/opt/Wan2.2"))
+    ckpt = Path(os.getenv("WAN2_2_CKPT", "/opt/models/Wan2.2-TI2V-5B"))
+    if not gpu_wan_ready():
+        raise RuntimeError("Wan2.2 requires a prepared runner, CUDA and at least 24GB GPU VRAM.")
+    command = [
+        sys.executable, "generate.py", "--task", "ti2v-5B",
+        "--size", "704*1280", "--ckpt_dir", str(ckpt),
+        "--offload_model", "True", "--convert_model_dtype", "--t5_cpu",
+        "--prompt", "Photorealistic cinematic documentary footage, vertical portrait framing. " + prompt,
+        "--save_file", str(destination),
+    ]
+    run(command, cwd=repo)
+    if not destination.is_file() or destination.stat().st_size < 4096:
+        raise RuntimeError("Wan2.2 completed without producing a valid video file.")
+    return destination
+
+
+async def synthesize_voice(text: str, destination: Path) -> None:
+    communicate = edge_tts.Communicate(text, VOICE, rate="-5%")
+    await communicate.save(str(destination))
+
+
+def ass_timestamp(seconds: float) -> str:
+    centiseconds = max(0, round(seconds * 100))
+    hours, rem = divmod(centiseconds, 360000)
+    minutes, rem = divmod(rem, 6000)
+    whole_seconds, cs = divmod(rem, 100)
+    return f"{hours}:{minutes:02d}:{whole_seconds:02d}.{cs:02d}"
+
+
+def write_subtitles(scenes: list[str], durations: list[float], path: Path) -> None:
+    header = """[Script Info]
+Title: Al-Masawa Production
+ScriptType: v4.00+
+WrapStyle: 2
+ScaledBorderAndShadow: yes
+PlayResX: 1080
+PlayResY: 1920
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Arabic,Noto Naskh Arabic, sixty, &H00FFFFFF,&H0000FFFF,&H00101010,&H80000000,-1,0,0,0,100,100,0,0,1,4,1,2,80,80,170,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+"""
+    header = header.replace("Noto Naskh Arabic, sixty,", "Noto Naskh Arabic, sixty,")
+    # Keep the font size numeric; the explicit string above is replaced here for readability.
+    header = header.replace("sixty", " sixty".strip())
+    start = 0.0
+    rows = []
+    for scene, duration in zip(scenes, durations):
+        safe = scene.replace("{", "(").replace("}", ")").replace("\n", " ")
+        rows.append(f"Dialogue: 0,{ass_timestamp(start)},{ass_timestamp(start + duration)},Arabic,,0,0,0,,{safe}")
+        start += duration
+    path.write_text(header + "\n".join(rows) + "\n", encoding="utf-8")
+
+
+def render_video(topic: str, narration: str, mode: str, output: Path) -> Path:
+    scenes = split_scenes(narration)
+    if not scenes:
+        raise ValueError("Narration is empty. Add one or more lines of Arabic narration.")
+    if len(scenes) < 2:
+        raise ValueError("Use at least two narration lines so the video can be divided into scenes.")
+    output.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="almasawa-") as temp:
+        work = Path(temp)
+        audio_files: list[Path] = []
+        video_files: list[Path] = []
+        audio_durations: list[float] = []
+        attributions: list[str] = []
+        use_wan = mode == "wan" or (mode == "auto" and gpu_wan_ready())
+        if mode == "wan" and not gpu_wan_ready():
+            raise RuntimeError("WAN mode requested, but no prepared Wan2.2 runner with >=24GB VRAM is available.")
+        used_sources: set[str] = set()
+        for index, line in enumerate(scenes):
+            audio = work / f"voice_{index:03d}.mp3"
+            import asyncio
+            asyncio.run(synthesize_voice(line, audio))
+            duration = probe_duration(audio)
+            audio_files.append(audio)
+            audio_durations.append(duration)
+            if use_wan:
+                clip_path = work / f"wan_{index:03d}.mp4"
+                generate_wan_clip(line, clip_path)
+                clip = Clip(clip_path, "Wan2.2 generated scene", "https://github.com/Wan-Video/Wan2.2",
+                            "AI-generated", "Wan2.2 Apache-2.0 code; model terms apply", "")
+            else:
+                query = f"{topic} {line} video"
+                try:
+                    clip = search_commons_video(query, work, used_sources)
+                except RuntimeError:
+                    clip = search_commons_video(f"{topic} video", work, used_sources)
+                attributions.append(
+                    f"- {clip.title}\n  Author: {clip.author}\n  License: {clip.license_name}\n"
+                    f"  License URL: {clip.license_url or 'Not supplied'}\n  Source: {clip.url}"
+                )
+            segment = work / f"segment_{index:03d}.mp4"
+            run([
+                "ffmpeg", "-y", "-stream_loop", "-1", "-i", str(clip.path),
+                "-t", f"{duration:.3f}", "-vf",
+                "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,fps=30,setsar=1",
+                "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
+                "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(segment),
+            ])
+            video_files.append(segment)
+        video_list = work / "videos.txt"
+        video_list.write_text("".join(f"file '{p.as_posix()}'\n" for p in video_files), encoding="utf-8")
+        audio_list = work / "audio.txt"
+        audio_list.write_text("".join(f"file '{p.as_posix()}'\n" for p in audio_files), encoding="utf-8")
+        silent_video = work / "joined.mp4"
+        joined_audio = work / "narration.m4a"
+        run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(video_list),
+             "-c", "copy", str(silent_video)])
+        run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(audio_list),
+             "-c:a", "aac", "-b:a", "192k", str(joined_audio)])
+        subtitles = work / "captions.ass"
+        write_subtitles(scenes, audio_durations, subtitles)
+        final = output / "abu-mohammed-tech.mp4"
+        fonts_dir = "/usr/share/fonts/truetype/noto"
+        run([
+            "ffmpeg", "-y", "-i", str(silent_video), "-i", str(joined_audio),
+            "-vf", f"subtitles={subtitles.as_posix()}:fontsdir={fonts_dir}",
+            "-map", "0:v:0", "-map", "1:a:0", "-c:v", "libx264",
+            "-preset", "veryfast", "-crf", "21", "-pix_fmt", "yuv420p",
+            "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart",
+            str(final),
+        ])
+        if probe_duration(final) < 1:
+            raise RuntimeError("Rendered MP4 failed duration validation.")
+        if attributions:
+            (output / "ATTRIBUTION.txt").write_text(
+                "Media attribution — review before commercial publication\n\n" +
+                "\n\n".join(attributions) + "\n", encoding="utf-8"
+            )
+        else:
+            (output / "ATTRIBUTION.txt").write_text(
+                "Wan2.2-generated scenes. No external stock footage used. "
+                "Review Wan2.2 code and model license terms before publication.\n",
+                encoding="utf-8"
+            )
+        report = {
+            "topic": topic, "mode": "wan2.2" if use_wan else "wikimedia-commons",
+            "scenes": len(scenes), "duration_seconds": round(probe_duration(final), 2),
+            "resolution": "1080x1920", "fps": 30, "file": final.name,
+        }
+        (output / "production-report.json").write_text(
+            json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+        return final
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Produce an Arabic vertical short video.")
+    parser.add_argument("--topic", required=True)
+    parser.add_argument("--narration", required=True)
+    parser.add_argument("--mode", choices=("auto", "commons", "wan"), default="auto")
+    parser.add_argument("--output", default="output")
+    args = parser.parse_args()
+    result = render_video(args.topic, args.narration, args.mode, Path(args.output))
+    print(f"VIDEO_READY={result}")
+    print(f"VIDEO_DURATION={probe_duration(result):.2f}")
+
+
+if __name__ == "__main__":
+    main()
