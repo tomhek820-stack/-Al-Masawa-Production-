@@ -14,6 +14,9 @@ import subprocess
 import sys
 import tempfile
 from dataclasses import dataclass
+
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 from pathlib import Path
 from typing import Iterable
 
@@ -22,7 +25,16 @@ import requests
 
 COMMONS_API = "https://commons.wikimedia.org/w/api.php"
 VOICE = "ar-SA-HamedNeural"
-USER_AGENT = "Al-Masawa-Production/0.1 (video creation; contact via GitHub)"
+USER_AGENT = "Al-Masawa-Production/0.1 (+https://github.com/tomhek820-stack/-Al-Masawa-Production-)"
+COMMONS_SESSION = requests.Session()
+COMMONS_SESSION.headers.update({"User-Agent": USER_AGENT})
+COMMONS_RETRY = Retry(
+    total=5, connect=3, read=3, status=5, backoff_factor=1.5,
+    status_forcelist=(429, 500, 502, 503, 504),
+    allowed_methods=frozenset({"GET"}), respect_retry_after_header=True,
+)
+COMMONS_SESSION.mount("https://", HTTPAdapter(max_retries=COMMONS_RETRY))
+COMMONS_RESPONSE_CACHE: dict[str, list[dict]] = {}
 ALLOWED_LICENSE_MARKERS = ("cc0", "cc by", "cc-by", "public domain", "publicdomain", "pd-")
 BLOCKED_LICENSE_MARKERS = ("nc", "noncommercial", "nd", "noderivatives")
 
@@ -125,11 +137,14 @@ def search_commons_video(query: str, workdir: Path, used: set[str]) -> Clip:
             "gsrnamespace": 6, "gsrlimit": 100,
             "prop": "imageinfo", "iiprop": "url|mime|mediatype|size|extmetadata",
         }
-    response = requests.get(COMMONS_API, params=params, timeout=45,
-                            headers={"User-Agent": USER_AGENT})
-    response.raise_for_status()
-    pages = (response.json().get("query") or {}).get("pages") or {}
-    candidates = list(pages.values())  # Keep Commons relevance ranking.
+    if query in COMMONS_RESPONSE_CACHE:
+        candidates = COMMONS_RESPONSE_CACHE[query]
+    else:
+        response = COMMONS_SESSION.get(COMMONS_API, params=params, timeout=(20, 90))
+        response.raise_for_status()
+        pages = (response.json().get("query") or {}).get("pages") or {}
+        candidates = list(pages.values())  # Keep Commons relevance ranking.
+        COMMONS_RESPONSE_CACHE[query] = candidates
     for page in candidates:
         info = (page.get("imageinfo") or [{}])[0]
         source = info.get("url", "")
@@ -148,8 +163,7 @@ def search_commons_video(query: str, workdir: Path, used: set[str]) -> Clip:
         title = page.get("title", "Untitled Commons video")
         destination = workdir / f"source_{len(used):03d}{Path(source.split('?')[0]).suffix or '.video'}"
         try:
-            with requests.get(source, stream=True, timeout=(30, 120),
-                              headers={"User-Agent": USER_AGENT}) as media:
+            with COMMONS_SESSION.get(source, stream=True, timeout=(30, 180)) as media:
                 media.raise_for_status()
                 length = int(media.headers.get("Content-Length", "0") or 0)
                 if length > 180 * 1024 * 1024:
