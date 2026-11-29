@@ -49,3 +49,18 @@ def test_quality_gate_rejects_missing_audio():
     }
     checks = validate_probe_data(data)
     assert not next(check for check in checks if check.name == "audio_stream").passed
+
+
+def test_publish_package_is_generated_without_auto_posting(tmp_path):
+    import json
+    from engine.publish import create_publish_package
+
+    video = tmp_path / "sample.mp4"
+    video.write_bytes(b"video")
+    (tmp_path / "ATTRIBUTION.txt").write_text("Source license record", encoding="utf-8")
+    package_path, description_path = create_publish_package("الذكاء الاصطناعي يتعلم", tmp_path, video)
+    package = json.loads(package_path.read_text(encoding="utf-8"))
+    assert package["channel"] == "أبو محمد تك"
+    assert package["video_exists"] is True
+    assert package["auto_published"] is False
+    assert "ATTRIBUTION.txt" in description_path.read_text(encoding="utf-8")
