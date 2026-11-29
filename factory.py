@@ -156,9 +156,22 @@ def generate_wan_clip(prompt: str, destination: Path) -> Path:
     return destination
 
 
-async def synthesize_voice(text: str, destination: Path) -> None:
-    communicate = edge_tts.Communicate(text, VOICE, rate="-5%")
-    await communicate.save(str(destination))
+async def synthesize_voice(text: str, destination: Path) -> list[dict]:
+    communicate = edge_tts.Communicate(text, VOICE, rate="-5%", boundary="WordBoundary")
+    boundaries: list[dict] = []
+    with destination.open("wb") as audio:
+        async for chunk in communicate.stream():
+            if chunk["type"] == "audio":
+                audio.write(chunk["data"])
+            elif chunk["type"] == "WordBoundary":
+                boundaries.append({
+                    "offset": int(chunk["offset"]),
+                    "duration": int(chunk["duration"]),
+                    "text": str(chunk["text"]),
+                })
+    if not destination.is_file() or destination.stat().st_size < 1024:
+        raise RuntimeError("Edge TTS returned no usable audio.")
+    return boundaries
 
 
 def ass_timestamp(seconds: float) -> str:
@@ -169,9 +182,9 @@ def ass_timestamp(seconds: float) -> str:
     return f"{hours}:{minutes:02d}:{whole_seconds:02d}.{cs:02d}"
 
 
-def write_subtitles(scenes: list[str], durations: list[float], path: Path) -> None:
+def write_subtitles(word_timings: list[list[dict]], scene_durations: list[float], path: Path) -> None:
     header = """[Script Info]
-Title: Al-Masawa Production
+Title: Al-Masawa Production — word-synchronized Arabic captions
 ScriptType: v4.00+
 WrapStyle: 2
 ScaledBorderAndShadow: yes
@@ -180,18 +193,31 @@ PlayResY: 1920
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Arabic,Noto Naskh Arabic,60, &H00FFFFFF,&H0000FFFF,&H00101010,&H80000000,-1,0,0,0,100,100,0,0,1,4,1,2,80,80,170,1
+Style: Arabic,Noto Naskh Arabic,60,&H00FFFFFF,&H0000FFFF,&H00101010,&H80000000,-1,0,0,0,100,100,0,0,1,4,1,2,80,80,170,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
-    start = 0.0
+    scene_start = 0.0
     rows = []
-    for scene, duration in zip(scenes, durations):
-        safe = scene.replace("{", "(").replace("}", ")").replace("\n", " ")
-        rows.append(f"Dialogue: 0,{ass_timestamp(start)},{ass_timestamp(start + duration)},Arabic,,0,0,0,,{safe}")
-        start += duration
-    path.write_text(header + "\n".join(rows) + "\n", encoding="utf-8")
+    for boundaries, scene_duration in zip(word_timings, scene_durations):
+        for item in boundaries:
+            word = str(item.get("text", "")).strip()
+            if not word:
+                continue
+            offset = max(0.0, int(item.get("offset", 0)) / 10_000_000)
+            duration = max(0.05, int(item.get("duration", 0)) / 10_000_000)
+            start = min(scene_start + offset, scene_start + scene_duration)
+            end = min(start + duration, scene_start + scene_duration)
+            safe = word.replace("{", "(").replace("}", ")").replace("\\n", " ")
+            if end > start:
+                rows.append(
+                    f"Dialogue: 0,{ass_timestamp(start)},{ass_timestamp(end)},Arabic,,0,0,0,,{safe}"
+                )
+        scene_start += scene_duration
+    if not rows:
+        raise RuntimeError("Edge TTS did not return word-boundary metadata for subtitles.")
+    path.write_text(header + "\\n".join(rows) + "\\n", encoding="utf-8")
 
 
 def render_video(topic: str, narration: str, mode: str, output: Path) -> Path:
@@ -206,6 +232,7 @@ def render_video(topic: str, narration: str, mode: str, output: Path) -> Path:
         audio_files: list[Path] = []
         video_files: list[Path] = []
         audio_durations: list[float] = []
+        word_timings: list[list[dict]] = []
         attributions: list[str] = []
         use_wan = mode == "wan" or (mode == "auto" and gpu_wan_ready())
         if mode == "wan" and not gpu_wan_ready():
@@ -214,7 +241,8 @@ def render_video(topic: str, narration: str, mode: str, output: Path) -> Path:
         for index, line in enumerate(scenes):
             audio = work / f"voice_{index:03d}.mp3"
             import asyncio
-            asyncio.run(synthesize_voice(line, audio))
+            boundaries = asyncio.run(synthesize_voice(line, audio))
+            word_timings.append(boundaries)
             duration = probe_duration(audio)
             audio_files.append(audio)
             audio_durations.append(duration)
@@ -253,7 +281,7 @@ def render_video(topic: str, narration: str, mode: str, output: Path) -> Path:
         run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(audio_list),
              "-c:a", "aac", "-b:a", "192k", str(joined_audio)])
         subtitles = work / "captions.ass"
-        write_subtitles(scenes, audio_durations, subtitles)
+        write_subtitles(word_timings, audio_durations, subtitles)
         final = output / "abu-mohammed-tech.mp4"
         fonts_dir = "/usr/share/fonts/truetype/noto"
         run([
