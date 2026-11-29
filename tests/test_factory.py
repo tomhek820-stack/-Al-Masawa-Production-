@@ -69,3 +69,12 @@ def test_commons_search_uses_video_filter_and_english_fallbacks():
     assert "filetype:video data center" in queries
     assert "filetype:video computer" in queries
     assert len(queries) == len(set(queries))
+
+
+
+def test_commons_ogg_mime_is_recognized_as_video():
+    from factory import is_video_media
+
+    assert is_video_media({"mime": "application/ogg", "url": "https://example.org/Computer.ogv"})
+    assert is_video_media({"mediatype": "VIDEO", "mime": "application/octet-stream", "url": "https://example.org/clip.bin"})
+    assert not is_video_media({"mime": "image/jpeg", "url": "https://example.org/photo.jpg"})
