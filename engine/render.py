@@ -108,6 +108,23 @@ def _scene_visual(line: str, index: int) -> dict:
                 {"text": "قياس الفرق", "icon": "search"},
             ],
         }
+    if any(word in s for word in ("يخطئ", "خطأ", "فشل", "خطر", "تحذير")):
+        return {
+            "kind": "compare",
+            "bad": {"icon": "x", "text": "خطأ بلا مراجعة"},
+            "good": {"icon": "check", "text": "تعلّم من النتيجة"},
+            "strikeAt": "S+1.1",
+        }
+    if any(word in s for word in ("منحاز", "خاطئة", "خصوصية")):
+        return {
+            "kind": "steps",
+            "items": [
+                {"text": "فحص البيانات"},
+                {"text": "كشف الانحياز"},
+                {"text": "اختبار مستقل"},
+            ],
+            "stagger": 0.65,
+        }
     if any(word in s for word in ("أمثلة", "بيانات", "تدريب", "النموذج")):
         return {
             "kind": "chips",
@@ -117,14 +134,6 @@ def _scene_visual(line: str, index: int) -> dict:
                 {"text": "تحسين القرار", "icon": "chart"},
             ],
         }
-    if any(word in s for word in ("يخطئ", "خطأ", "فشل", "خطر", "تحذير")):
-        return {
-            "kind": "compare",
-            "bad": {"icon": "x", "text": "خطأ بلا مراجعة"},
-            "good": {"icon": "check", "text": "تعلّم من النتيجة"},
-            "strikeAt": "S+1.1",
-        }
-    if any(word in s for word in ("منحاز", "خاطئة", "خصوصية")):
         return {
             "kind": "steps",
             "items": [
