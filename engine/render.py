@@ -14,6 +14,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from engine.semantics import classify_scene
 from vendor.motion_studio.engine.render import render as render_storyboard
 
 
@@ -97,56 +98,47 @@ async def _make_voice(lines: list[str], work: Path) -> tuple[Path, list[list[flo
     return audio, timing
 
 
-def _scene_visual(line: str, index: int) -> dict:
-    """Choose a distinct visual grammar from the meaning of each narration line."""
-    s = line.lower()
-    if any(word in s for word in ("يقارن", "مقارنة", "بدلاً من", "بدلا من", "على عكس", "الفرق بين", "توقع", "النتيجة", "يقيس")):
-        return {
-            "kind": "pipeline",
-            "items": [
-                {"text": "توقع النموذج", "icon": "chip"},
-                {"text": "النتيجة الحقيقية", "icon": "chart"},
-                {"text": "قياس الفرق", "icon": "search"},
-            ],
-        }
-    if any(word in s for word in ("يخطئ", "خطأ", "فشل", "خطر", "تحذير")):
-        return {
-            "kind": "compare",
-            "bad": {"icon": "x", "text": "خطأ بلا مراجعة"},
-            "good": {"icon": "check", "text": "تعلّم من النتيجة"},
-            "strikeAt": "S+1.1",
-        }
-    if any(word in s for word in ("منحاز", "خاطئة", "خصوصية")):
-        return {
-            "kind": "steps",
-            "items": [
-                {"text": "فحص البيانات"},
-                {"text": "كشف الانحياز"},
-                {"text": "اختبار مستقل"},
-            ],
-            "stagger": 0.65,
-        }
-    if any(word in s for word in ("أمثلة", "بيانات", "تدريب", "النموذج")):
-        return {
-            "kind": "chips",
-            "items": [
-                {"text": "أمثلة متنوعة", "icon": "folder"},
-                {"text": "تعديل النموذج", "icon": "gear"},
-                {"text": "تحسين القرار", "icon": "chart"},
-            ],
-        }
-    if any(word in s for word in ("شبكة", "اتصال", "إنترنت", "انترنت")):
-        return {"kind": "orbit", "items": ["globe", "wifi", "cloud", "shield"]}
-    if any(word in s for word in ("خطوات", "أولاً", "ثانياً", "بعدها")):
-        return {
-            "kind": "steps",
-            "items": [{"text": "ابدأ"}, {"text": "نفّذ"}, {"text": "تحقّق"}],
-        }
-    return {
-        "kind": "orbit",
-        "items": ["chip", "code", "chart", "shield"],
-        "radius": 300,
-    }
+def _scene_visual(line: str, index: int, semantic: dict | None = None) -> dict:
+    """Map explainable semantic evidence to a specialized visual macro."""
+    meaning = semantic or classify_scene(line, index)
+    category = meaning["category"]
+    base = {"semantic": meaning}
+    if any(word in line for word in ("يخطئ", "خطأ", "فشل", "خطر", "تحذير")):
+        return {**base, "kind": "compare", "bad": {"icon": "x", "text": "خطأ بلا مراجعة"},
+                "good": {"icon": "check", "text": "تعلّم من النتيجة"}, "strikeAt": "S+1.1"}
+    if category == "comparison":
+        return {**base, "kind": "pipeline", "items": [
+            {"text": "توقع النظام", "icon": "chip"}, {"text": "النتيجة الفعلية", "icon": "chart"},
+            {"text": "قياس الفرق", "icon": "search"}]}
+    if category == "bias":
+        return {**base, "kind": "steps", "items": [
+            {"text": "فحص مصادر البيانات"}, {"text": "كشف الانحياز"}, {"text": "اختبار مستقل"}], "stagger": .65}
+    if category == "app_ui":
+        return {**base, "kind": "app-ui", "appTitle": "واجهة التطبيق", "primary": "الخدمة تعمل",
+                "items": [{"text": "لوحة التحكم", "icon": "chart"}, {"text": "الإعدادات", "icon": "gear"},
+                          {"text": "الحساب", "icon": "user"}]}
+    if category == "terminal":
+        return {**base, "kind": "terminal", "lines": [
+            {"t": "$ zoro --inspect", "color": "c2"}, {"t": "جاري تحليل الأمر..."},
+            {"t": "تم التحقق من المدخلات", "color": "c2"}, {"t": "STATUS: READY", "color": "c3"}]}
+    if category == "device":
+        return {**base, "kind": "device", "deviceTitle": "مكوّن الجهاز", "icon": _icon(line)}
+    if category == "data":
+        return {**base, "kind": "data", "value": 87, "items": [
+            {"label": "المدخلات", "value": .84, "color": "c1"}, {"label": "الدقة", "value": .72, "color": "c2"},
+            {"label": "التحسن", "value": .93, "color": "c3"}]}
+    if category == "security":
+        return {**base, "kind": "steps", "items": [
+            {"text": "تحقق من الهوية"}, {"text": "احمِ البيانات"}, {"text": "راجع الصلاحيات"}], "stagger": .6}
+    if category == "workflow":
+        return {**base, "kind": "steps", "items": [{"text": "ابدأ"}, {"text": "نفّذ"}, {"text": "تحقّق"}]}
+    if category == "network":
+        return {**base, "kind": "orbit", "items": ["globe", "wifi", "cloud", "shield"]}
+    if category == "ai_model":
+        return {**base, "kind": "chips", "items": [
+            {"text": "بيانات التدريب", "icon": "folder"}, {"text": "تحليل الأنماط", "icon": "brain"},
+            {"text": "تحسين النموذج", "icon": "chart"}]}
+    return {**base, "kind": "orbit", "items": ["chip", "code", "chart", "shield"], "radius": 300}
 
 
 def _outro_scene(line_count: int, final_line_duration: float) -> dict:
@@ -177,6 +169,7 @@ def render_project(topic: str, narration: str, mode: str, output_dir: Path) -> P
         shutil.copy2(audio, project / "voice.mp3")
 
         scenes = []
+        previous_category = None
         for index, line in enumerate(lines, start=1):
             scene = {
                 "id": f"scene-{index:02d}",
@@ -184,7 +177,9 @@ def render_project(topic: str, narration: str, mode: str, output_dir: Path) -> P
                 "headline": _headline(line, 5),
                 "accent": ["c1", "c2", "c3", "c4"][(index - 1) % 4],
             }
-            scene.update(_scene_visual(line, index))
+            meaning = classify_scene(line, index, previous_category)
+            scene.update(_scene_visual(line, index, meaning))
+            previous_category = meaning["category"]
             if scene["kind"] == "big-text":
                 scene.update({"icon": _icon(line), "text": _headline(line, 4)})
             scenes.append(scene)
