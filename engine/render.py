@@ -218,7 +218,7 @@ def render_project(topic: str, narration: str, mode: str, output_dir: Path) -> P
                     try:
                         result_image = generate_image(prompt, assets_dir / filename)
                         if result_image.get("status") == "generated":
-                            scene["art"] = f"assets/{filename}"
+                            scene["art"] = f"assets/{result_image['file']}"
                             scene["art_zoom"] = True
                             media_manifest["generated"].append({
                                 "scene": scene["id"], "file": filename,
@@ -267,7 +267,7 @@ def render_project(topic: str, narration: str, mode: str, output_dir: Path) -> P
             "original vector/UI motion graphics plus AI-generated images via Cloudflare Workers AI / FLUX.1 schnell (Apache-2.0 model license)"
         )
         (output_dir / "ATTRIBUTION.txt").write_text(
-            "Visuals: " + visual_note + "\\n"
+            "Visuals: " + visual_note + "\n"
             "No stock footage or third-party video clips were used.\\n"
             "AI-generated still images, when enabled, are animated locally; this is not AI-generated live-action video.\\n",
             encoding="utf-8",
