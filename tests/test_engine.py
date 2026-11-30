@@ -210,6 +210,8 @@ def test_visual_lint_sample_count_uses_real_eligible_samples():
     short_scene = {"start": 5.0, "end": 5.2}
     assert _lint_samples(long_scene) == [0.9, 3.65]
     assert _lint_samples(short_scene) == [5.1]
+    floating_point_duplicate = {"start": 0.0, "end": 0.2}
+    assert len(_lint_samples(floating_point_duplicate)) == 1
     report = _visual_lint_report([
         {"visual_lint": [], "samples_checked": 2},
         {"visual_lint": [], "samples_checked": 1},
