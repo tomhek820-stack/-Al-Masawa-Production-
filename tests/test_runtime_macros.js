@@ -18,3 +18,12 @@ assert.equal(approval.size, 90, 'approval stamp should not compete with the labe
 assert.equal(approval.y, 140, 'approval stamp should sit above the good-card label');
 assert.equal(badCard.children.find(item => item.type === 'text').y, 80);
 console.log('compare macro layout tests passed');
+
+const data = ENG.macros.data({});
+const disclaimer = data.find(
+  item => item.type === 'text' && item.text === 'قيم توضيحية وليست نتائج فعلية'
+);
+assert.ok(disclaimer, 'data macro must disclose that sample metrics are illustrative');
+assert.equal(disclaimer.y, 465);
+assert.equal(disclaimer.w, 900);
+console.log('data macro disclaimer tests passed');
