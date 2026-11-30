@@ -185,11 +185,11 @@ def test_cloudflare_image_provider_decodes_and_saves_png(tmp_path):
 
     env = {"CLOUDFLARE_ACCOUNT_ID": "account", "CLOUDFLARE_API_TOKEN": "secret"}
     with patch("engine.media.cloudflare_images.urlopen", return_value=FakeResponse()):
-        result = generate_image("cinematic technology scene", tmp_path / "scene.jpg", env=env)
+        result = generate_image("cinematic technology scene", tmp_path / "assets" / "scene.jpg", env=env)
 
     assert result["status"] == "generated"
     assert result["file"] == "scene.png"
-    assert (tmp_path / "scene.png").read_bytes() == png
+    assert (tmp_path / "assets" / "scene.png").read_bytes() == png
     assets, _, _ = scan_assets(tmp_path)
     assert "assets/scene.png" in assets
 
