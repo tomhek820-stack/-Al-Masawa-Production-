@@ -85,7 +85,7 @@ class Project:
     def timing(self, force=False):
         from . import audio as A
         if isinstance(self.sb.get("timing"), list):
-            return {"segments": self.sb["timing"], "duration": self.sb["timing"][-1][1] + 0.5, "method": "storyboard", "warnings": []}
+            return {"segments": self.sb["timing"], "duration": float(self.sb.get("duration") or (self.sb["timing"][-1][1] + 0.5)), "method": "storyboard", "warnings": []}
         tf = self.dir / "timing.json"
         if tf.exists() and (self.audio is None or "audio_size" not in read_json(tf) or read_json(tf)["audio_size"] == self.audio.stat().st_size):
             d = read_json(tf)
