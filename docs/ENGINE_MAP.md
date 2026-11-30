@@ -10,12 +10,15 @@
 7. runtime/macros.js يحول أنواع المشاهد إلى عناصر، وruntime/elements.js يرسم العناصر ويحركها.
 8. Playwright يلتقط الإطارات، وFFmpeg يجمعها مع الصوت إلى H.264/AAC.
 9. runtime/main.js::__lint يفحص عينات المشاهد، ويكتب محرك الرندر visual-lint.json. التداخلات الحرجة توقف الإنتاج.
-10. engine.quality يفحص بنية MP4، ثم engine.publish ينشئ حزمة وصف ونشر دون نشر تلقائي.
+10. عند تفعيل ALMASAWA_AI_IMAGES=1، يستخدم engine/media/cloudflare_images.py وengine/media/prompts.py لتوليد صور اختيارية، ثم يضيفها إلى assets ويحرّكها runtime/macros.js؛ media-manifest.json يسجل المزود والنموذج والترخيص والنتيجة.
+11. engine.quality يفحص بنية MP4، ثم engine.publish ينشئ حزمة وصف ونشر دون نشر تلقائي.
 
 ## ملكية الملفات
 | المسار | المسؤولية |
 |---|---|
 | engine/semantics.py | تصنيف معنى الجملة وأدلة الاختيار |
+| engine/media/cloudflare_images.py | موصل صور اختياري مع Cloudflare Workers AI |
+| engine/media/prompts.py | قوالب صور سينمائية لكل فئة دلالية |
 | engine/planning.py | تقسيم النص والتقدير الأولي |
 | engine/render.py | الصوت وبناء Storyboard وتجميع المخرجات |
 | engine/quality.py | ffprobe وفحوص MP4 |
