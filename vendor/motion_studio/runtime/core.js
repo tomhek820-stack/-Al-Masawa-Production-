@@ -66,7 +66,16 @@ const cameraMotion=(progress,zoom=0.025,drift=8,style='push',direction=1)=>{
  if(style==='float')return{scale:1+zoom*.35*wave,x:Math.sin(p*2*Math.PI)*drift*.7,y:wave*drift};
  return{scale:1+zoom*e,x:0,y:wave*drift};
 };
-const depthParticle=(index,t,width,height,layer=0)=>{\n const z=Math.max(0,Math.min(2,layer)),seed=index+1;\n const bx=((Math.sin(seed*127.1+z*311.7)*43758.5453)%1+1)%1;\n const by=((Math.sin(seed*269.5+z*183.3)*24634.6345)%1+1)%1;\n const speed=[.010,.022,.038][z],drift=[5,11,19][z];\n const x=bx*width+Math.sin(t*(.35+z*.22)+seed*1.7)*drift;\n const y=((by*height+t*height*speed)%(height+24)+height+24)%(height+24)-12;\n return{x,y,radius:[.9,1.55,2.35][z],alpha:[.10,.16,.22][z]*(.72+.28*Math.sin(t*.8+seed)),layer:z};\n};\nObject.assign(ENG.util,{cl,E,P,lerp,mk,col,alpha,T,cue,TS,WORDS,WT,strip,Z,cameraMotion,depthParticle});
+const depthParticle=(index,t,width,height,layer=0)=>{
+ const z=Math.max(0,Math.min(2,layer)),seed=index+1;
+ const bx=((Math.sin(seed*127.1+z*311.7)*43758.5453)%1+1)%1;
+ const by=((Math.sin(seed*269.5+z*183.3)*24634.6345)%1+1)%1;
+ const speed=[.010,.022,.038][z],drift=[5,11,19][z];
+ const x=bx*width+Math.sin(t*(.35+z*.22)+seed*1.7)*drift;
+ const y=((by*height+t*height*speed)%(height+24)+height+24)%(height+24)-12;
+ return{x,y,radius:[.9,1.55,2.35][z],alpha:[.10,.16,.22][z]*(.72+.28*Math.sin(t*.8+seed)),layer:z};
+};
+Object.assign(ENG.util,{cl,E,P,lerp,mk,col,alpha,T,cue,TS,WORDS,WT,strip,Z,cameraMotion,depthParticle});
 /* ---- element construction: wraps every element with entrance / exit / loop animation ---- */
 function build(spec,parent,sc){
  const def=ENG.els[spec.type];if(!def)throw new Error('نوع عنصر غير معروف: "'+spec.type+'"');
