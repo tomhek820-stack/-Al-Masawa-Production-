@@ -24,6 +24,8 @@ const disclaimer = data.find(
   item => item.type === 'text' && item.text === 'قيم توضيحية وليست نتائج فعلية'
 );
 assert.ok(disclaimer, 'data macro must disclose that sample metrics are illustrative');
+assert.equal(disclaimer.size, 36, 'illustrative-data disclaimer must be readable on mobile');
+assert.equal(disclaimer.color, 'tx', 'disclaimer must use high-contrast text color');
 assert.equal(disclaimer.y, 465);
-assert.equal(disclaimer.w, 900);
+assert.equal(disclaimer.w, 940);
 console.log('data macro disclaimer tests passed');

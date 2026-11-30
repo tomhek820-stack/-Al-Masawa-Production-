@@ -56,7 +56,7 @@ M.data=s=>[{type:'bars',w:760,gap:115,size:31,items:s.items||[
  {label:'الدقة',value:.68,color:'c2'},
  {label:'التحسن',value:.91,color:'c3'}],at:'S+0.25',in:'slide-up',y:-90},
  {type:'counter',from:0,to:s.value||91,suffix:'%',size:100,color:'c3',at:'S+0.8',x:0,y:300,in:'pop'},
- {type:'text',text:s.disclaimer||'قيم توضيحية وليست نتائج فعلية',size:25,color:'mu',at:'S+1.0',x:0,y:465,in:'fade',w:900}];
+ {type:'text',text:s.disclaimer||'قيم توضيحية وليست نتائج فعلية',size:36,color:'tx',at:'S+1.0',x:0,y:465,in:'fade',w:940}];
 
 M.outro=s=>[{type:'glow',color:'c1',size:760,strength:.3,y:-30,in:'fade'},
  ...(s.logo&&s.logo.src?[{type:'logo',...s.logo,y:-150,at:'S+0.1'}]:[]),
