@@ -79,6 +79,7 @@ const sceneTransition=(progress,style='wipe-left')=>{
  if(style==='wipe-down')return'inset('+v+' 0 0 0)';
  return'inset(0 '+v+' 0 0)';
 };
+const flowPoint=(from,to,progress)=>{const k=cl(Number(progress)||0);return{x:lerp(Number(from[0])||0,Number(to[0])||0,k),y:lerp(Number(from[1])||0,Number(to[1])||0,k)};};
 const depthParticle=(index,t,width,height,layer=0)=>{
  const z=Math.max(0,Math.min(2,layer)),seed=index+1;
  const bx=((Math.sin(seed*127.1+z*311.7)*43758.5453)%1+1)%1;
@@ -88,7 +89,7 @@ const depthParticle=(index,t,width,height,layer=0)=>{
  const y=((by*height+t*height*speed)%(height+24)+height+24)%(height+24)-12;
  return{x,y,radius:[.9,1.55,2.35][z],alpha:[.10,.16,.22][z]*(.72+.28*Math.sin(t*.8+seed)),layer:z};
 };
-Object.assign(ENG.util,{cl,E,P,lerp,mk,col,alpha,T,cue,TS,WORDS,WT,strip,Z,cameraMotion,depthParticle,sceneTransition,depthParallax});
+Object.assign(ENG.util,{cl,E,P,lerp,mk,col,alpha,T,cue,TS,WORDS,WT,strip,Z,cameraMotion,depthParticle,sceneTransition,depthParallax,flowPoint});
 /* ---- element construction: wraps every element with entrance / exit / loop animation ---- */
 function build(spec,parent,sc){
  const def=ENG.els[spec.type];if(!def)throw new Error('نوع عنصر غير معروف: "'+spec.type+'"');
