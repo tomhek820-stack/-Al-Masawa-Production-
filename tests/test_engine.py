@@ -107,6 +107,9 @@ def test_semantic_classifier_routes_technical_content_by_weighted_meaning():
     assert classify_scene("اكتب أمر في الطرفية لتشغيل كود Python")["category"] == "terminal"
     assert classify_scene("يعرض الرسم البياني نسبة الدقة ومعدل التحسن")["category"] == "data"
     assert classify_scene("افحص الهاتف والمعالج والبطارية")["category"] == "device"
+    flow = classify_scene("نقل البيانات من الهاتف إلى الخادم")
+    assert flow["category"] == "data_flow"
+    assert flow["macro"] == "network-flow"
     assert classify_scene("البيانات المنحازة قد تنتج قرارات خاطئة")["category"] == "bias"
 
 
@@ -128,6 +131,7 @@ def test_semantic_scene_visuals_select_specialized_macros():
     assert _scene_visual("اكتب أمر في الطرفية لتشغيل كود Python", 2)["kind"] == "terminal"
     assert _scene_visual("افحص الهاتف والمعالج والبطارية", 3)["kind"] == "device"
     assert _scene_visual("يعرض الرسم البياني نسبة الدقة ومعدل التحسن", 4)["kind"] == "data"
+    assert _scene_visual("نقل البيانات من الهاتف إلى الخادم", 5)["kind"] == "network-flow"
 
 
 def test_semantics_distinguishes_error_occurrence_from_error_measurement():
