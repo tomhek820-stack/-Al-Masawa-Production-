@@ -98,3 +98,33 @@ def test_outro_is_scheduled_after_final_narration_without_replacing_scene():
     assert outro["pre"] == pytest.approx(-4.75)
     assert outro["kind"] == "outro"
     assert outro["headline"] is False
+
+
+def test_semantic_classifier_routes_technical_content_by_weighted_meaning():
+    from engine.semantics import classify_scene
+
+    assert classify_scene("افتح واجهة التطبيق واضغط زر الدخول")["category"] == "app_ui"
+    assert classify_scene("اكتب أمر في الطرفية لتشغيل كود Python")["category"] == "terminal"
+    assert classify_scene("يعرض الرسم البياني نسبة الدقة ومعدل التحسن")["category"] == "data"
+    assert classify_scene("افحص الهاتف والمعالج والبطارية")["category"] == "device"
+    assert classify_scene("البيانات المنحازة قد تنتج قرارات خاطئة")["category"] == "bias"
+
+
+def test_semantic_classifier_exposes_evidence_and_fallback():
+    from engine.semantics import classify_scene
+
+    result = classify_scene("واجهة التطبيق تعرض لوحة التحكم")
+    assert result["macro"] == "app-ui"
+    assert "واجهة التطبيق" in result["evidence"]
+    fallback = classify_scene("حكاية عن فكرة جديدة")
+    assert fallback["category"] == "concept"
+    assert fallback["reason"] == "no_dictionary_evidence"
+
+
+def test_semantic_scene_visuals_select_specialized_macros():
+    from engine.render import _scene_visual
+
+    assert _scene_visual("افتح واجهة التطبيق واضغط زر الدخول", 1)["kind"] == "app-ui"
+    assert _scene_visual("اكتب أمر في الطرفية لتشغيل كود Python", 2)["kind"] == "terminal"
+    assert _scene_visual("افحص الهاتف والمعالج والبطارية", 3)["kind"] == "device"
+    assert _scene_visual("يعرض الرسم البياني نسبة الدقة ومعدل التحسن", 4)["kind"] == "data"

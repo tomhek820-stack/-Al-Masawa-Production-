@@ -31,6 +31,30 @@ M.cta=s=>{const sendAt=s.sendAt||'E-1.2';return[
   {type:'shape',w:380,h:20,fill:'c2',y:90,in:'none'},{type:'shape',w:260,h:20,fill:'c1',y:140,in:'none'},{type:'shape',w:170,h:20,fill:'tx',y:190,in:'none'}]},
  {type:'text',text:s.result||'',size:72,color:'c3',y:310,at:`${sendAt}+1.0`,in:'slide-up'},
  {type:'burst',color:'c3',y:-60,at:`${sendAt}+0.6`}];};
+
+/* ---- semantic scenes: app UI, terminal, devices and data ---- */
+M['app-ui']=s=>[{type:'phone',x:0,y:0,at:'S+0.1',in:'slide-up',children:[
+ {type:'shape',w:300,h:72,fill:'c1',radius:22,y:-300,in:'none'},
+ {type:'text',text:s.appTitle||'لوحة التطبيق',size:28,w:280,y:-300,in:'none'},
+ {type:'shape',w:300,h:110,fill:'bg1',border:'c1',radius:22,y:-190,in:'fade'},
+ {type:'text',text:s.primary||'الحالة: متصل',size:25,w:270,y:-190,in:'none'},
+ {type:'list',mode:'chips',w:320,rowH:76,size:25,items:s.items||[{text:'الإعدادات',icon:'gear'},{text:'الملف الشخصي',icon:'user'},{text:'الإشعارات',icon:'bell'}],y:40,at:'S+0.5',stagger:.25},
+ {type:'gauge',size:230,value:.82,color:'c2',y:300,at:'S+1.1',in:'fade'}
+]}];
+M.terminal=s=>[{type:'glow',color:'c2',size:720,strength:.16,y:0,at:'S',in:'fade'},
+ {type:'terminal',w:900,h:510,size:29,cps:30,lines:s.lines||[{t:'$ zoro --diagnose',color:'c2'},{t:'جاري تحليل النظام...'},{t:'تم فحص المكونات بنجاح',color:'c2'},{t:'النتيجة: جاهز للتشغيل',color:'c3'}],at:'S+0.2',in:'slide-up',y:30}];
+M.device=s=>[{type:'phone',x:0,y:0,at:'S+0.1',in:'elastic',children:[
+ {type:'shape',w:300,h:510,fill:'bg1',border:'c1',radius:32,y:0,in:'none'},
+ {type:'icon',name:s.icon||'cpu',size:130,bg:'circle',color:'c3',y:-155,in:'elastic'},
+ {type:'text',text:s.deviceTitle||'جهاز ذكي',size:32,w:290,y:5,in:'slide-up'},
+ {type:'gauge',size:240,value:.76,color:'c2',y:190,at:'S+0.7',in:'fade'}
+]}];
+M.data=s=>[{type:'bars',w:760,gap:115,size:31,items:s.items||[
+ {label:'البيانات',value:.82,color:'c1'},
+ {label:'الدقة',value:.68,color:'c2'},
+ {label:'التحسن',value:.91,color:'c3'}],at:'S+0.25',in:'slide-up',y:-90},
+ {type:'counter',from:0,to:s.value||91,suffix:'%',size:100,color:'c3',at:'S+0.8',x:0,y:300,in:'pop'}];
+
 M.outro=s=>[{type:'glow',color:'c1',size:760,strength:.3,y:-30,in:'fade'},
  ...(s.logo&&s.logo.src?[{type:'logo',...s.logo,y:-150,at:'S+0.1'}]:[]),
  ...(s.title?[{type:'text',text:s.title,size:68,y:-20,at:'S+0.35',in:'slide-up',w:940}]:[]),

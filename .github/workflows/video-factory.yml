@@ -3,6 +3,8 @@ name: Build and Produce Video
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
     inputs:
       topic:
@@ -40,6 +42,13 @@ jobs:
       - run: python -m pip install --upgrade pip
       - run: pip install -r requirements.txt
       - run: python -m pytest -q
+      - name: Validate browser runtime JavaScript
+        run: |
+          node --check vendor/motion_studio/runtime/core.js
+          node --check vendor/motion_studio/runtime/elements.js
+          node --check vendor/motion_studio/runtime/icons.js
+          node --check vendor/motion_studio/runtime/macros.js
+          node --check vendor/motion_studio/runtime/main.js
 
   produce:
     name: Render Arabic short
@@ -85,6 +94,7 @@ jobs:
             output/scene-plan.json
             output/production-report.json
             output/QUALITY_REPORT.json
+            output/visual-lint.json
             output/runtime-preflight.json
             output/publish-package.json
             output/publish-description.txt
