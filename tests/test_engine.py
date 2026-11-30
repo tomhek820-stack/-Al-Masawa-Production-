@@ -188,4 +188,4 @@ def test_scene_image_prompts_are_text_free_and_category_specific():
     prompt = scene_image_prompt("AI systems learn from mistakes", "terminal")
     assert "terminal" in prompt.lower()
     assert "No readable text" in prompt
-    assert "No watermark" in prompt
+    assert "no watermark" in prompt.lower()
