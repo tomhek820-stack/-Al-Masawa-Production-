@@ -58,7 +58,8 @@ AL.pulse=(tl,o)=>Z({s:1+(o.amp||.05)*Math.sin(tl*(o.speed||3))});
 AL.spin=(tl,o)=>Z({r:tl*(o.speed||40)});
 AL.wiggle=(tl,o)=>Z({r:Math.sin(tl*(o.speed||4))*(o.amp||4)});
 AL.orbit=(tl,o)=>{const a=tl*(o.speed||.7)+(o.phase||0);return Z({dx:Math.cos(a)*(o.r||250),dy:Math.sin(a)*(o.r||250)*(o.squash||1)});};
-Object.assign(ENG.util,{cl,E,P,lerp,mk,col,alpha,T,cue,TS,WORDS,WT,strip,Z});
+const cameraMotion=(progress,zoom=0.025,drift=8)=>{const p=cl(progress);return{scale:1+zoom*E.out(p),y:Math.sin(p*Math.PI)*drift};};
+Object.assign(ENG.util,{cl,E,P,lerp,mk,col,alpha,T,cue,TS,WORDS,WT,strip,Z,cameraMotion});
 /* ---- element construction: wraps every element with entrance / exit / loop animation ---- */
 function build(spec,parent,sc){
  const def=ENG.els[spec.type];if(!def)throw new Error('نوع عنصر غير معروف: "'+spec.type+'"');
