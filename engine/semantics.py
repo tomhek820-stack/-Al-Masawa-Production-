@@ -11,7 +11,7 @@ _RULES = {
  "network": ("orbit", ("شبكة","اتصال","إنترنت","انترنت","خادم","سيرفر","سحابة","نطاق","dns","network","internet","server","cloud","connection","wifi")),
  "security": ("steps", ("حماية","أمان","خصوصية","كلمة مرور","تشفير","اختراق","هجوم","تهديد","ثغرة","security","privacy","password","encryption","attack","vulnerability","malware")),
  "bias": ("steps", ("منحاز","انحياز","خاطئة","تحيز","bias","biased")),
- "error": ("compare", ("يخطئ","خطأ","فشل","خطر","تحذير","error","failure","warning")),
+ "error": ("compare", ("عندما يخطئ","يخطئ النظام","فشل النظام","حدث خطأ","خطأ في النظام","تعطل النظام","system failure","error occurred")),
 
  "comparison": ("pipeline", ("مقارنة","يقارن","الفرق بين","بدلا من","بدلاً من","على عكس","النتيجة الحقيقية","قبل وبعد","compare","versus","vs.","difference")),
  "workflow": ("steps", ("خطوات","الخطوة","أولا","أولاً","ثانيا","ثانياً","بعدها","ثم","عملية","مرحلة","workflow","process","step by step")),
@@ -24,7 +24,7 @@ def normalize(text: str) -> str:
     text = re.sub(r"[^\w\s.+#-]", " ", text, flags=re.UNICODE)
     return re.sub(r"\s+", " ", text).strip()
 
-def classify_scene(text: str, index: int = 0, previous: str | None = None) -> dict:
+def classify_scene(text: str, index: int = 0, previous: str | set[str] | None = None) -> dict:
     """Return category, macro, weighted score and exact matched evidence."""
     value = normalize(text)
     scored = []
@@ -42,7 +42,8 @@ def classify_scene(text: str, index: int = 0, previous: str | None = None) -> di
     top = max(item[0] for item in scored)
     finalists = [item for item in scored if item[0] == top]
     if previous:
-        alternatives = [item for item in finalists if item[1] != previous]
+        used = {previous} if isinstance(previous, str) else set(previous)
+        alternatives = [item for item in finalists if item[1] not in used and item[2] not in used]
         if alternatives:
             finalists = alternatives
     score, category, macro, evidence = finalists[index % len(finalists)]
