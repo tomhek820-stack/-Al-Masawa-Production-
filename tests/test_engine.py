@@ -149,3 +149,55 @@ def test_semantic_tie_breaker_avoids_reusing_a_previous_macro():
     result = classify_scene(line, 5, {"chips"})
     assert result["category"] == "data"
     assert result["macro"] == "data"
+
+
+def test_cloudflare_image_provider_skips_without_credentials(tmp_path):
+    from engine.media.cloudflare_images import generate_image
+
+    result = generate_image("cinematic technology scene", tmp_path / "scene.jpg", env={})
+    assert result == {"status": "skipped", "reason": "cloudflare_credentials_missing"}
+    assert not (tmp_path / "scene.jpg").exists()
+
+
+def test_cloudflare_image_provider_decodes_and_saves_png(tmp_path):
+    import base64
+    import json
+    import struct
+    import zlib
+    from unittest.mock import patch
+    from engine.media.cloudflare_images import generate_image
+    from vendor.motion_studio.engine.project import scan_assets
+
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xffffffff)
+
+    signature = bytes([137]) + b"PNG" + bytes([13, 10, 26, 10])
+    png = (signature
+           + chunk(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, 6, 0, 0, 0))
+           + chunk(b"IDAT", zlib.compress(bytes([0, 255, 0, 0, 255])))
+           + chunk(b"IEND", b""))
+    response_body = json.dumps({"result": {"image": base64.b64encode(png).decode("ascii")}}).encode()
+
+    class FakeResponse:
+        def __enter__(self): return self
+        def __exit__(self, *args): return False
+        def read(self): return response_body
+
+    env = {"CLOUDFLARE_ACCOUNT_ID": "account", "CLOUDFLARE_API_TOKEN": "secret"}
+    with patch("engine.media.cloudflare_images.urlopen", return_value=FakeResponse()):
+        result = generate_image("cinematic technology scene", tmp_path / "assets" / "scene.jpg", env=env)
+
+    assert result["status"] == "generated"
+    assert result["file"] == "scene.png"
+    assert (tmp_path / "assets" / "scene.png").read_bytes() == png
+    assets, _, _ = scan_assets(tmp_path)
+    assert "assets/scene.png" in assets
+
+
+def test_scene_image_prompts_are_text_free_and_category_specific():
+    from engine.media.prompts import scene_image_prompt
+
+    prompt = scene_image_prompt("AI systems learn from mistakes", "terminal")
+    assert "terminal" in prompt.lower()
+    assert "No readable text" in prompt
+    assert "no watermark" in prompt.lower()

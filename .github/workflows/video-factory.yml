@@ -75,6 +75,10 @@ jobs:
           VIDEO_TOPIC: ${{ inputs.topic || 'كيف تتعلم أنظمة الذكاء الاصطناعي من أخطائها؟' }}
           VIDEO_NARRATION: ${{ inputs.narration || 'عندما يخطئ نظام الذكاء الاصطناعي، لا يعني ذلك أن التجربة انتهت.\nيقارن النظام بين توقعه والنتيجة الحقيقية، ويقيس مقدار الخطأ.\nبعدها تُستخدم أمثلة كثيرة لتعديل النموذج وتحسين قراراته تدريجياً.\nلكن جودة التعلم تعتمد على البيانات، وقد يتعلم النظام أنماطاً خاطئة إذا كانت البيانات منحازة.\nلهذا يختبر الباحثون النموذج على بيانات جديدة قبل الاعتماد عليه في الواقع.' }}
           VIDEO_MODE: ${{ inputs.mode || 'motion' }}
+          ALMASAWA_AI_IMAGES: ${{ vars.ALMASAWA_AI_IMAGES || '0' }}
+          ALMASAWA_AI_IMAGES_MAX: ${{ vars.ALMASAWA_AI_IMAGES_MAX || '5' }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
           printf '%s' "$VIDEO_NARRATION" > narration.txt
           python -m engine \
@@ -95,6 +99,7 @@ jobs:
             output/production-report.json
             output/QUALITY_REPORT.json
             output/visual-lint.json
+            output/media-manifest.json
             output/runtime-preflight.json
             output/publish-package.json
             output/publish-description.txt
