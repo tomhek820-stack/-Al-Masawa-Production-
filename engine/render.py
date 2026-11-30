@@ -142,6 +142,15 @@ def _scene_visual(line: str, index: int, semantic: dict | None = None) -> dict:
     return {**base, "kind": "orbit", "items": ["chip", "code", "chart", "shield"], "radius": 300}
 
 
+def _scene_image_jobs(scenes: list[dict], narration_lines: list[str]) -> list[tuple[dict, str]]:
+    """Pair each narrated scene with its own line; never reuse a stale loop variable."""
+    return [
+        (scene, line)
+        for scene, line in zip(scenes, narration_lines)
+        if scene.get("id") != "outro"
+    ]
+
+
 def _outro_scene(line_count: int, final_line_duration: float) -> dict:
     """Schedule branding after the final spoken line, not on top of its visual."""
     return {
@@ -206,14 +215,12 @@ def render_project(topic: str, narration: str, mode: str, output_dir: Path) -> P
                 except ValueError:
                     image_limit = 5
                 generated_count = 0
-                for scene in scenes:
-                    if scene.get("id") == "outro":
-                        continue
+                for scene, narration_line in _scene_image_jobs(scenes, lines):
                     if generated_count >= image_limit:
                         media_manifest["skipped"].append({"scene": scene["id"], "reason": "per_run_image_limit"})
                         continue
                     meaning = scene.get("semantic", {})
-                    prompt = scene_image_prompt(topic, meaning.get("category", "concept"), line)
+                    prompt = scene_image_prompt(topic, meaning.get("category", "concept"), narration_line)
                     filename = f"{scene['id']}.jpg"
                     try:
                         result_image = generate_image(prompt, assets_dir / filename)
@@ -221,7 +228,7 @@ def render_project(topic: str, narration: str, mode: str, output_dir: Path) -> P
                             scene["art"] = f"assets/{result_image['file']}"
                             scene["art_zoom"] = True
                             media_manifest["generated"].append({
-                                "scene": scene["id"], "file": filename,
+                                "scene": scene["id"], "file": result_image["file"],
                                 "provider": result_image["provider"], "model": result_image["model"],
                                 "license": result_image["license"], "bytes": result_image["bytes"],
                             })
