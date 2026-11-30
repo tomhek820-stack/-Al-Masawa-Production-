@@ -25,7 +25,9 @@ _SCENES = {
 }
 
 
-def scene_image_prompt(topic: str, category: str) -> str:
+def scene_image_prompt(topic: str, category: str, narration_line: str = "") -> str:
     subject = _SCENES.get(category, _SCENES["concept"])
     context = (topic or "technology and artificial intelligence").strip()
-    return f"{_STYLE} Scene concept: {subject} Overall story context: {context}."
+    narrative = (narration_line or "").strip()
+    detail = f"Specific narration context: {narrative}. " if narrative else ""
+    return f"{_STYLE} Scene concept: {subject} {detail}Overall story context: {context}."
