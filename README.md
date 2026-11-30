@@ -83,4 +83,4 @@ python -m engine --topic "عنوان الفيديو" --narration-file narration.
 
 
 ### الصور الأصلية الاختيارية
-يمكن تفعيل صور مشاهد أصلية عبر Cloudflare Workers AI دون تنزيل نماذج إلى الهاتف. الإعداد اختياري ومغلق افتراضياً: أضف CLOUDFLARE_ACCOUNT_ID وCLOUDFLARE_API_TOKEN إلى GitHub Actions Secrets، ثم عيّن متغير ALMASAWA_AI_IMAGES إلى 1. حد الصور الافتراضي 5 لكل فيديو. عند غياب الأسرار أو فشل المزود، يستمر محرك الموشن وحده. راجع docs/PROVIDER_RESEARCH.md وmedia-manifest.json.
+يمكن تفعيل صور مشاهد أصلية عبر Cloudflare Workers AI دون تنزيل نماذج إلى الهاتف. الإعداد اختياري ومغلق افتراضياً: أضف CLOUDFLARE_ACCOUNT_ID وCLOUDFLARE_API_TOKEN إلى GitHub Actions Secrets، ثم عيّن متغير ALMASAWA_AI_IMAGES إلى 1. حد الصور الافتراضي 5 لكل فيديو. عند غياب الأسرار أو فشل المزود، يستمر محرك الموشن وحده. لا cache دائم أو retry تلقائي حالياً. Workers Free يوقف الطلبات بعد استهلاك 10,000 Neurons يومياً، أما Workers Paid فقد يحاسب الزيادة؛ استخدم Free plan لتجنب الفوترة. راجع docs/PROVIDER_RESEARCH.md وmedia-manifest.json.
