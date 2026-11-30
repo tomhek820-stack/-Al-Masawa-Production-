@@ -27,6 +27,6 @@ assert.equal(custom.filter(x => x.type === 'flow').length, 2);
 assert.equal(custom.filter(x => x.type === 'card').length, 3);
 
 const elements = fs.readFileSync('vendor/motion_studio/runtime/elements.js', 'utf8');
-assert.match(elements, /els\\.flow=\\{build\\(s,p,sc\\)/);
-assert.match(elements, /ENG\\.util\\.flowPoint\\(from,to,k\\)/);
+assert.match(elements, /els\.flow=\{build\(s,p,sc\)/);
+assert.match(elements, /ENG\.util\.flowPoint\(from,to,k\)/);
 console.log('deterministic data-flow tests passed');
