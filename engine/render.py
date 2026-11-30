@@ -110,10 +110,6 @@ def _scene_visual(line: str, index: int, semantic: dict | None = None) -> dict:
     if category == "error":
         return {**base, "kind": "compare", "bad": {"icon": "x", "text": "خطأ بلا مراجعة"},
                 "good": {"icon": "check", "text": "تعلّم من النتيجة"}, "strikeAt": "S+1.1"}
-    if category == "comparison":
-        return {**base, "kind": "pipeline", "items": [
-            {"text": "توقع النظام", "icon": "chip"}, {"text": "النتيجة الفعلية", "icon": "chart"},
-            {"text": "قياس الفرق", "icon": "search"}]}
     if category == "bias":
         return {**base, "kind": "steps", "items": [
             {"text": "فحص مصادر البيانات"}, {"text": "كشف الانحياز"}, {"text": "اختبار مستقل"}], "stagger": .65}
