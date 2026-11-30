@@ -21,7 +21,7 @@ const hex2rgb=h=>{h=col(h);return[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5
 const raw=SB.scenes,NS=raw.length;
 const scenes=raw.map((s,i)=>{const a=s.lines[0],b=s.lines[s.lines.length-1];return{spec:s,i,id:s.id||('scene'+(i+1)),a,b,start:Math.max(0,TS[a-1][0]-(s.pre??.35))};});
 scenes.forEach((o,i)=>{o.end=i+1<NS?Math.max(o.start+.5,scenes[i+1].start+(o.spec.overlap??.3)):IN.duration;});
-scenes.forEach(sc=>{sc.g=mk(stage,'',{position:'absolute',left:'0',top:'0',width:'1080px',height:'1000px',transformOrigin:'540px 500px'});sc.upd=[];sc.cue=(c,d)=>cue(c,sc,d);
+scenes.forEach(sc=>{sc.g=mk(stage,'',{position:'absolute',left:'0',top:'0',width:'1080px',height:'1000px',transformOrigin:'540px 500px'});sc.upd=[];sc.depthNodes=[];sc.cue=(c,d)=>cue(c,sc,d);
  const accents=TH.accents||['c1'];sc.accent=sc.spec.accent||accents[sc.i%accents.length];
  let list=[];const s=sc.spec;
  try{if(s.kind){if(!ENG.macros[s.kind])throw new Error('kind غير معروف: "'+s.kind+'"');list=list.concat(ENG.macros[s.kind](s,sc));}}catch(e){ERR(`مشهد "${sc.id}": ${e.message}`);}
@@ -61,6 +61,7 @@ window.seek=function(t){drawBG(t);
   const cameraStyle=sc.spec.cameraStyle||cameraStyles[sc.spec.semantic?.category]||(sc.i%2?'pan-left':'pan-right');
   const camera=ENG.util.cameraMotion((t-sc.start)/Math.max(.001,sc.end-sc.start),sc.spec.cameraZoom??.025,sc.spec.cameraDrift??8,cameraStyle,sc.i%2?-1:1);
   sc.g.style.transform='translate('+camera.x.toFixed(2)+'px,'+camera.y.toFixed(2)+'px) scale('+camera.scale.toFixed(4)+')';
+  sc.depthNodes.forEach(layer=>{const d=ENG.util.depthParallax(layer.depth,camera);layer.node.style.transform=`translate(${d.x.toFixed(2)}px,${d.y.toFixed(2)}px) scale(${d.scale.toFixed(4)})`;});
   const transitionStyles={data:'wipe-left',terminal:'wipe-up',app_ui:'wipe-right',workflow:'wipe-down',network:'wipe-left',comparison:'wipe-right'};
   const transitionStyle=sc.spec.transitionStyle||transitionStyles[sc.spec.semantic?.category]||(sc.i%2?'wipe-left':'wipe-right');
   sc.g.style.clipPath=sc.i===0?'inset(0)':ENG.util.sceneTransition((t-sc.start)/.32,transitionStyle);
