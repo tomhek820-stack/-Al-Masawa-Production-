@@ -58,6 +58,12 @@ M.data=s=>[{type:'bars',w:760,gap:115,size:31,items:s.items||[
  {type:'counter',from:0,to:s.value||91,suffix:'%',size:100,color:'c3',at:'S+0.8',x:0,y:300,in:'pop'},
  {type:'text',text:s.disclaimer||'قيم توضيحية وليست نتائج فعلية',size:36,color:'tx',at:'S+1.0',x:0,y:465,in:'fade',w:940}];
 
+/* Connected data-flow scene: packets travel between system stages. */
+M['network-flow']=s=>{const defaults=[{text:'مصدر البيانات',icon:'database',color:'c1'},{text:'الخادم',icon:'server',color:'c2'},{text:'المعالجة',icon:'cpu',color:'c3'},{text:'النتيجة',icon:'check-circle',color:'c2'}],items=(s.items||defaults).slice(0,4),xs=items.length===4?[-330,-110,110,330]:items.map((_,i)=>-330+i*(660/Math.max(1,items.length-1))),out=[];
+ for(let i=0;i<items.length-1;i++)out.push({type:'flow',from:[xs[i]+88,0],to:[xs[i+1]-88,0],color:items[i+1].color||'c2',packets:2,flowDur:s.flowDur||1.45,flowAt:`S+${.65+i*.35}`,at:'S+0.2',in:'fade'});
+ items.forEach((it,i)=>out.push({type:'card',w:176,h:210,x:xs[i],y:0,radius:30,border:it.color||'c1',at:`S+${.2+i*.35}`,in:'slide-up',children:[{type:'icon',name:it.icon||'circle-dot',size:68,color:it.color||'c1',y:-38,in:'none'},{type:'text',text:it.text||`مرحلة ${i+1}`,size:27,w:158,y:62,in:'none'}]}));
+ return out;};
+
 M.outro=s=>[{type:'glow',color:'c1',size:760,strength:.3,y:-30,in:'fade'},
  ...(s.logo&&s.logo.src?[{type:'logo',...s.logo,y:-150,at:'S+0.1'}]:[]),
  ...(s.title?[{type:'text',text:s.title,size:68,y:-20,at:'S+0.35',in:'slide-up',w:940}]:[]),
@@ -75,7 +81,7 @@ const withArt = render => s => {
   loop:{name:'float',amp:7,speed:1.15}
  },...elements];
 };
-['compare','pipeline','chips','steps','orbit','app-ui','terminal','device','data'].forEach(k=>{
+['compare','pipeline','chips','steps','orbit','app-ui','terminal','device','data','network-flow'].forEach(k=>{
  if(M[k]) M[k]=withArt(M[k]);
 });
 
