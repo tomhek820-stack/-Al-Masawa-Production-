@@ -6,7 +6,7 @@
 3. engine.semantics.classify_scene يحسب درجات الفئات العربية والإنجليزية ويعيد أدلة الاختيار.
 4. engine.render يولد صوت Edge TTS سطراً بسطر ويحسب التوقيت الفعلي ثم ينشئ Storyboard.
 5. vendor/motion_studio/engine/project.py يقرأ المشروع والثيم والأصول والتوقيت.
-6. runtime/main.js يوزع المشاهد على الخط الزمني والعناوين والترجمة.
+6. runtime/main.js يوزع المشاهد على الخط الزمني والعناوين والترجمة، ويختار ملف حركة كاميرا دلالياً لكل مشهد.
 7. runtime/macros.js يحول أنواع المشاهد إلى عناصر، وruntime/elements.js يرسم العناصر ويحركها.
 8. Playwright يلتقط الإطارات، وFFmpeg يجمعها مع الصوت إلى H.264/AAC.
 9. runtime/main.js::__lint يفحص عينات المشاهد، ويكتب محرك الرندر visual-lint.json. التداخلات الحرجة توقف الإنتاج.

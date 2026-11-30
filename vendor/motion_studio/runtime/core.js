@@ -58,7 +58,14 @@ AL.pulse=(tl,o)=>Z({s:1+(o.amp||.05)*Math.sin(tl*(o.speed||3))});
 AL.spin=(tl,o)=>Z({r:tl*(o.speed||40)});
 AL.wiggle=(tl,o)=>Z({r:Math.sin(tl*(o.speed||4))*(o.amp||4)});
 AL.orbit=(tl,o)=>{const a=tl*(o.speed||.7)+(o.phase||0);return Z({dx:Math.cos(a)*(o.r||250),dy:Math.sin(a)*(o.r||250)*(o.squash||1)});};
-const cameraMotion=(progress,zoom=0.025,drift=8)=>{const p=cl(progress);return{scale:1+zoom*E.out(p),y:Math.sin(p*Math.PI)*drift};};
+const cameraMotion=(progress,zoom=0.025,drift=8,style='push',direction=1)=>{
+ const p=cl(progress),e=E.io(p),wave=Math.sin(p*Math.PI),dir=direction<0?-1:1;
+ if(style==='pan-left')return{scale:1+zoom*.35*e,x:-dir*drift*2*(e-.5),y:wave*drift*.45};
+ if(style==='pan-right')return{scale:1+zoom*.35*e,x:dir*drift*2*(e-.5),y:wave*drift*.45};
+ if(style==='pullback')return{scale:1+zoom*(1-e),x:0,y:wave*drift*.6};
+ if(style==='float')return{scale:1+zoom*.35*wave,x:Math.sin(p*2*Math.PI)*drift*.7,y:wave*drift};
+ return{scale:1+zoom*e,x:0,y:wave*drift};
+};
 Object.assign(ENG.util,{cl,E,P,lerp,mk,col,alpha,T,cue,TS,WORDS,WT,strip,Z,cameraMotion});
 /* ---- element construction: wraps every element with entrance / exit / loop animation ---- */
 function build(spec,parent,sc){
