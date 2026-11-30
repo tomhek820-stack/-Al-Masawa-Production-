@@ -144,6 +144,11 @@ def _scene_visual(line: str, index: int, semantic: dict | None = None) -> dict:
 
 def _scene_image_jobs(scenes: list[dict], narration_lines: list[str]) -> list[tuple[dict, str]]:
     """Pair each narrated scene with its own line; never reuse a stale loop variable."""
+    narrated_scenes = [scene for scene in scenes if scene.get("id") != "outro"]
+    if len(narrated_scenes) != len(narration_lines):
+        raise ValueError(
+            f"Scene/narration mismatch: {len(narrated_scenes)} scenes for {len(narration_lines)} lines"
+        )
     return [
         (scene, line)
         for scene, line in zip(scenes, narration_lines)
