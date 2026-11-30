@@ -27,11 +27,19 @@ def open_page(pw, inp, scale=1.0):
 
 def _lint_samples(scene):
     """Return unique, in-bounds sample times for one scene."""
-    samples = sorted({
+    candidates = sorted((
         min(scene["end"] - 0.1, scene["start"] + 0.9),
         max(scene["start"] + 0.1, scene["end"] - 0.35),
-    })
-    return [sample for sample in samples if scene["start"] < sample < scene["end"]]
+    ))
+    samples = []
+    for sample in candidates:
+        if not scene["start"] < sample < scene["end"]:
+            continue
+        # Float arithmetic can represent the same instant with tiny differences.
+        if samples and math.isclose(sample, samples[-1], rel_tol=0.0, abs_tol=1e-9):
+            continue
+        samples.append(sample)
+    return samples
 
 
 def _visual_lint_report(worker_results):
