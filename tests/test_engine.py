@@ -244,6 +244,12 @@ def test_ai_image_jobs_pair_each_scene_with_its_own_narration_line():
         ("scene-01", lines[0]),
         ("scene-02", lines[1]),
     ]
+    # The outro can appear anywhere in the storyboard and must never shift pairings.
+    interleaved = [scenes[0], scenes[2], scenes[1]]
+    assert [(scene["id"], line) for scene, line in _scene_image_jobs(interleaved, lines)] == [
+        ("scene-01", lines[0]),
+        ("scene-02", lines[1]),
+    ]
 
 
 def test_ai_image_manifest_uses_actual_provider_file_extension():
