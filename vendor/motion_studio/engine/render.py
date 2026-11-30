@@ -71,7 +71,7 @@ def render(project, out=None, scale=1.0, workers=1, keep_frames=False, limit=Non
     lint_report = {"status": "passed" if not lint_issues else "review_required",
                    "samples_checked": sum(2 for _ in inp["storyboard"].get("scenes", [])),
                    "issue_count": len(lint_issues), "issues": lint_issues}
-    (p.build / "visual-lint.json").write_text(json.dumps(lint_report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    (p.build / "visual-lint.json").write_text(json.dumps(lint_report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     critical = [issue for issue in lint_issues if issue.get("issue") in {"خارج حدود الإطار", "يتداخل مع الترجمة", "يتداخل مع العنوان"}]
     if critical:
         raise RuntimeError("Visual lint rejected scene layout: " + json.dumps(critical[:12], ensure_ascii=False))
