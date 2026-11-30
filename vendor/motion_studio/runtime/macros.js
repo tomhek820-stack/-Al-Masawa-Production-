@@ -75,4 +75,5 @@ const withArt = render => s => {
 ['compare','pipeline','chips','steps','orbit','app-ui','terminal','device','data'].forEach(k=>{
  if(M[k]) M[k]=withArt(M[k]);
 });
-\n})();
+
+})();
