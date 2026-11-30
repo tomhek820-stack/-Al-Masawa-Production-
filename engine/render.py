@@ -103,7 +103,11 @@ def _scene_visual(line: str, index: int, semantic: dict | None = None) -> dict:
     meaning = semantic or classify_scene(line, index)
     category = meaning["category"]
     base = {"semantic": meaning}
-    if any(word in line for word in ("يخطئ", "خطأ", "فشل", "خطر", "تحذير")):
+    if category == "comparison":
+        return {**base, "kind": "pipeline", "items": [
+            {"text": "توقع النظام", "icon": "chip"}, {"text": "النتيجة الفعلية", "icon": "chart"},
+            {"text": "قياس الفرق", "icon": "search"}]}
+    if category == "error":
         return {**base, "kind": "compare", "bad": {"icon": "x", "text": "خطأ بلا مراجعة"},
                 "good": {"icon": "check", "text": "تعلّم من النتيجة"}, "strikeAt": "S+1.1"}
     if category == "comparison":
@@ -169,7 +173,7 @@ def render_project(topic: str, narration: str, mode: str, output_dir: Path) -> P
         shutil.copy2(audio, project / "voice.mp3")
 
         scenes = []
-        previous_category = None
+        used_visuals = set()
         for index, line in enumerate(lines, start=1):
             scene = {
                 "id": f"scene-{index:02d}",
@@ -177,9 +181,9 @@ def render_project(topic: str, narration: str, mode: str, output_dir: Path) -> P
                 "headline": _headline(line, 5),
                 "accent": ["c1", "c2", "c3", "c4"][(index - 1) % 4],
             }
-            meaning = classify_scene(line, index, previous_category)
+            meaning = classify_scene(line, index, used_visuals)
             scene.update(_scene_visual(line, index, meaning))
-            previous_category = meaning["category"]
+            used_visuals.update({meaning["category"], meaning["macro"]})
             if scene["kind"] == "big-text":
                 scene.update({"icon": _icon(line), "text": _headline(line, 4)})
             scenes.append(scene)
