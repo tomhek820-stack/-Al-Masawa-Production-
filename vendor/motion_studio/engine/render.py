@@ -33,11 +33,18 @@ def _worker(args):
         for i in frames:
             pg.evaluate(f"seek({i / fps:.5f})")
             pg.screenshot(path=f"{outdir}/f{i:05d}.jpg", type="jpeg", quality=92)
+        lint = []
+        for scene in pg.evaluate("window.__scenes()"):
+            samples = sorted({min(scene["end"] - 0.1, scene["start"] + 0.9),
+                              max(scene["start"] + 0.1, scene["end"] - 0.35)})
+            for sample in samples:
+                if sample > scene["start"] and sample < scene["end"]:
+                    lint.extend(pg.evaluate("(t) => window.__lint(t)", sample))
         errs = pg.evaluate("window.__errors")
         b.close()
         if errs:
             raise RuntimeError("أخطاء تشغيل أثناء الرندر:\n  - " + "\n  - ".join(errs))
-    return len(frames)
+    return {"frames": len(frames), "visual_lint": lint}
 
 def render(project, out=None, scale=1.0, workers=1, keep_frames=False, limit=None):
     p = Project(project)
@@ -55,11 +62,19 @@ def render(project, out=None, scale=1.0, workers=1, keep_frames=False, limit=Non
     chunks = [list(range(w, n, workers)) for w in range(workers)]
     chunks = [c for c in chunks if c]
     if len(chunks) == 1:
-        _worker((inp, scale, chunks[0], str(outdir), fps, None))
+        worker_results = [_worker((inp, scale, chunks[0], str(outdir), fps, None))]
     else:
         import multiprocessing as mp
         with mp.get_context("spawn").Pool(len(chunks)) as pool:
-            pool.map(_worker, [(inp, scale, c, str(outdir), fps, None) for c in chunks])
+            worker_results = pool.map(_worker, [(inp, scale, c, str(outdir), fps, None) for c in chunks])
+    lint_issues = [issue for result in worker_results for issue in result["visual_lint"]]
+    lint_report = {"status": "passed" if not lint_issues else "review_required",
+                   "samples_checked": sum(2 for _ in inp["storyboard"].get("scenes", [])),
+                   "issue_count": len(lint_issues), "issues": lint_issues}
+    (p.build / "visual-lint.json").write_text(json.dumps(lint_report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    critical = [issue for issue in lint_issues if issue.get("issue") in {"خارج حدود الإطار", "يتداخل مع الترجمة", "يتداخل مع العنوان"}]
+    if critical:
+        raise RuntimeError("Visual lint rejected scene layout: " + json.dumps(critical[:12], ensure_ascii=False))
     got = len(list(outdir.glob("f*.jpg")))
     if got != n:
         raise RuntimeError(f"عدد الإطارات المنتجة {got} ≠ المتوقع {n}")
