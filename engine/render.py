@@ -213,7 +213,7 @@ def render_project(topic: str, narration: str, mode: str, output_dir: Path) -> P
                         media_manifest["skipped"].append({"scene": scene["id"], "reason": "per_run_image_limit"})
                         continue
                     meaning = scene.get("semantic", {})
-                    prompt = scene_image_prompt(topic, meaning.get("category", "concept"))
+                    prompt = scene_image_prompt(topic, meaning.get("category", "concept"), line)
                     filename = f"{scene['id']}.jpg"
                     try:
                         result_image = generate_image(prompt, assets_dir / filename)
@@ -268,8 +268,8 @@ def render_project(topic: str, narration: str, mode: str, output_dir: Path) -> P
         )
         (output_dir / "ATTRIBUTION.txt").write_text(
             "Visuals: " + visual_note + "\n"
-            "No stock footage or third-party video clips were used.\\n"
-            "AI-generated still images, when enabled, are animated locally; this is not AI-generated live-action video.\\n",
+            "No stock footage or third-party video clips were used.\n"
+            "AI-generated still images, when enabled, are animated locally; this is not AI-generated live-action video.\n",
             encoding="utf-8",
         )
         report = {
