@@ -133,8 +133,18 @@ def _scene_visual(line: str, index: int, semantic: dict | None = None) -> dict:
             {"text": "تحقق من الهوية"}, {"text": "احمِ البيانات"}, {"text": "راجع الصلاحيات"}], "stagger": .6}
     if category == "workflow":
         return {**base, "kind": "steps", "items": [{"text": "ابدأ"}, {"text": "نفّذ"}, {"text": "تحقّق"}]}
+    if category == "data_flow":
+        return {**base, "kind": "network-flow", "items": [
+            {"text": "مصدر البيانات", "icon": "database", "color": "c1"},
+            {"text": "الخادم", "icon": "server", "color": "c2"},
+            {"text": "المعالجة", "icon": "cpu", "color": "c3"},
+            {"text": "النتيجة", "icon": "check-circle", "color": "c2"}]}
     if category == "network":
-        return {**base, "kind": "orbit", "items": ["globe", "wifi", "cloud", "shield"]}
+        return {**base, "kind": "network-flow", "items": [
+            {"text": "الجهاز", "icon": "smartphone", "color": "c1"},
+            {"text": "الشبكة", "icon": "wifi", "color": "c2"},
+            {"text": "الخادم", "icon": "server", "color": "c3"},
+            {"text": "الاستجابة", "icon": "check-circle", "color": "c2"}]}
     if category == "ai_model":
         return {**base, "kind": "chips", "items": [
             {"text": "بيانات التدريب", "icon": "folder"}, {"text": "تحليل الأنماط", "icon": "chip"},
