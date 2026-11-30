@@ -128,3 +128,24 @@ def test_semantic_scene_visuals_select_specialized_macros():
     assert _scene_visual("اكتب أمر في الطرفية لتشغيل كود Python", 2)["kind"] == "terminal"
     assert _scene_visual("افحص الهاتف والمعالج والبطارية", 3)["kind"] == "device"
     assert _scene_visual("يعرض الرسم البياني نسبة الدقة ومعدل التحسن", 4)["kind"] == "data"
+
+
+def test_semantics_distinguishes_error_occurrence_from_error_measurement():
+    from engine.semantics import classify_scene
+    from engine.render import _scene_visual
+
+    failure = "عندما يخطئ نظام الذكاء الاصطناعي لا يعني ذلك انتهاء التجربة"
+    measurement = "يقارن النظام توقعه بالنتيجة ويقيس مقدار الخطأ"
+    assert classify_scene(failure)["category"] == "error"
+    assert _scene_visual(failure, 1)["kind"] == "compare"
+    assert classify_scene(measurement)["category"] == "comparison"
+    assert _scene_visual(measurement, 2)["kind"] == "pipeline"
+
+
+def test_semantic_tie_breaker_avoids_reusing_a_previous_macro():
+    from engine.semantics import classify_scene
+
+    line = "يختبر الباحثون النموذج على بيانات جديدة"
+    result = classify_scene(line, 5, {"chips"})
+    assert result["category"] == "data"
+    assert result["macro"] == "data"
