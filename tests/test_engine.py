@@ -162,12 +162,21 @@ def test_cloudflare_image_provider_skips_without_credentials(tmp_path):
 def test_cloudflare_image_provider_decodes_and_saves_png(tmp_path):
     import base64
     import json
+    import struct
+    import zlib
     from unittest.mock import patch
     from engine.media.cloudflare_images import generate_image
+    from vendor.motion_studio.engine.project import scan_assets
 
-    # Minimal valid PNG signature + bytes; file format validation is signature-based.
-    png = b"\x89PNG\r\n\x1a\n" + b"test-image"
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xffffffff)
+
+    png = (b"\\x89PNG\\r\\n\\x1a\\n"
+           + chunk(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, 6, 0, 0, 0))
+           + chunk(b"IDAT", zlib.compress(b"\\x00\\xff\\x00\\x00\\xff"))
+           + chunk(b"IEND", b""))
     response_body = json.dumps({"result": {"image": base64.b64encode(png).decode("ascii")}}).encode()
+
     class FakeResponse:
         def __enter__(self): return self
         def __exit__(self, *args): return False
