@@ -25,6 +25,26 @@ def open_page(pw, inp, scale=1.0):
         raise ProjectError("أخطاء في السيناريو:\n  - " + "\n  - ".join(be))
     return b, pg
 
+def _lint_samples(scene):
+    """Return unique, in-bounds sample times for one scene."""
+    samples = sorted({
+        min(scene["end"] - 0.1, scene["start"] + 0.9),
+        max(scene["start"] + 0.1, scene["end"] - 0.35),
+    })
+    return [sample for sample in samples if scene["start"] < sample < scene["end"]]
+
+
+def _visual_lint_report(worker_results):
+    """Aggregate actual sampled timestamps and issues from all render workers."""
+    issues = [issue for result in worker_results for issue in result["visual_lint"]]
+    return {
+        "status": "passed" if not issues else "review_required",
+        "samples_checked": sum(result["samples_checked"] for result in worker_results),
+        "issue_count": len(issues),
+        "issues": issues,
+    }
+
+
 def _worker(args):
     inp, scale, frames, outdir, fps, q = args
     from playwright.sync_api import sync_playwright
@@ -34,17 +54,16 @@ def _worker(args):
             pg.evaluate(f"seek({i / fps:.5f})")
             pg.screenshot(path=f"{outdir}/f{i:05d}.jpg", type="jpeg", quality=92)
         lint = []
+        samples_checked = 0
         for scene in pg.evaluate("window.__scenes()"):
-            samples = sorted({min(scene["end"] - 0.1, scene["start"] + 0.9),
-                              max(scene["start"] + 0.1, scene["end"] - 0.35)})
-            for sample in samples:
-                if sample > scene["start"] and sample < scene["end"]:
-                    lint.extend(pg.evaluate("(t) => window.__lint(t)", sample))
+            for sample in _lint_samples(scene):
+                samples_checked += 1
+                lint.extend(pg.evaluate("(t) => window.__lint(t)", sample))
         errs = pg.evaluate("window.__errors")
         b.close()
         if errs:
             raise RuntimeError("أخطاء تشغيل أثناء الرندر:\n  - " + "\n  - ".join(errs))
-    return {"frames": len(frames), "visual_lint": lint}
+    return {"frames": len(frames), "visual_lint": lint, "samples_checked": samples_checked}
 
 def render(project, out=None, scale=1.0, workers=1, keep_frames=False, limit=None):
     p = Project(project)
@@ -67,10 +86,8 @@ def render(project, out=None, scale=1.0, workers=1, keep_frames=False, limit=Non
         import multiprocessing as mp
         with mp.get_context("spawn").Pool(len(chunks)) as pool:
             worker_results = pool.map(_worker, [(inp, scale, c, str(outdir), fps, None) for c in chunks])
-    lint_issues = [issue for result in worker_results for issue in result["visual_lint"]]
-    lint_report = {"status": "passed" if not lint_issues else "review_required",
-                   "samples_checked": sum(2 for _ in inp["storyboard"].get("scenes", [])),
-                   "issue_count": len(lint_issues), "issues": lint_issues}
+    lint_report = _visual_lint_report(worker_results)
+    lint_issues = lint_report["issues"]
     (p.build / "visual-lint.json").write_text(json.dumps(lint_report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     critical = [issue for issue in lint_issues if issue.get("issue") in {"خارج حدود الإطار", "يتداخل مع الترجمة", "يتداخل مع العنوان"}]
     if critical:
