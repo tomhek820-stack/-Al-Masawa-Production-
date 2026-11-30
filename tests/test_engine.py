@@ -87,3 +87,14 @@ def test_motion_renderer_selects_varied_storytelling_layouts():
     assert _scene_visual("يقارن النظام بين توقعه والنتيجة", 2)["kind"] == "pipeline"
     assert _scene_visual("تستخدم أمثلة كثيرة لتعديل النموذج", 3)["kind"] == "chips"
     assert _scene_visual("قد يتعلم أنماطاً خاطئة بسبب البيانات المنحازة", 4)["kind"] == "steps"
+
+
+def test_outro_is_scheduled_after_final_narration_without_replacing_scene():
+    from engine.render import _outro_scene
+
+    outro = _outro_scene(line_count=5, final_line_duration=4.2)
+    assert outro["id"] == "outro"
+    assert outro["lines"] == [5]
+    assert outro["pre"] == pytest.approx(-4.75)
+    assert outro["kind"] == "outro"
+    assert outro["headline"] is False
