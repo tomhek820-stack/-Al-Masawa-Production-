@@ -95,6 +95,7 @@ jobs:
             output/production-report.json
             output/QUALITY_REPORT.json
             output/visual-lint.json
+            output/media-manifest.json
             output/runtime-preflight.json
             output/publish-package.json
             output/publish-description.txt
