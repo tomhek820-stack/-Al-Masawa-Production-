@@ -28,7 +28,7 @@
 - مراجع التقنية: https://github.com/AgnesAI-Labs/skills ، https://github.com/techdou/agnes-ai-generation-skill
 
 ## حالة التنفيذ الحالية
-- أضيف في فرع التطوير موصل اختياري Cloudflare FLUX.1 schnell مع prompt عربي السياق/إنجليزي المشهد، حفظ آمن للصورة، وتحريك slow zoom + float خلف عناصر المشهد.
+- دُمج في main موصل اختياري Cloudflare FLUX.1 schnell مع prompt عربي السياق/إنجليزي المشهد، حفظ آمن للصورة، وتحريك slow zoom + float خلف عناصر المشهد.
 - يظل مغلقاً افتراضياً؛ يحتاج CLOUDFLARE_ACCOUNT_ID وCLOUDFLARE_API_TOKEN كـ Actions Secrets وALMASAWA_AI_IMAGES=1 كـ Actions Variable.
 - الحد الافتراضي خمسة صور لكل فيديو. media-manifest.json يسجل المخرجات أو أسباب التخطي والفشل.
 - لا يوجد اختبار live على حساب Cloudflare حتى الآن؛ اختبارات PR تستخدم mock ولا تستهلك حصة. تشغيل Run 104 على المسار الأساسي أكد أن غياب الأسرار يترك الميزة معطلة ويُكمل الرندر بلا اتصال خارجي.
