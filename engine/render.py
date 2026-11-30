@@ -78,8 +78,9 @@ async def _make_voice(lines: list[str], work: Path) -> tuple[Path, list[list[flo
         filters.append(f"[{input_index}:a]aresample=24000,aformat=channel_layouts=mono[a{input_index}]")
         concat_inputs.append(f"[a{input_index}]")
         input_index += 1
-        # Explicit inter-sentence pause gives the storyboard exact line timing.
-        args += ["-f", "lavfi", "-t", "0.55", "-i", "anullsrc=r=24000:cl=mono"]
+        # Keep normal sentence pauses short, but reserve a clean visual outro after the final line.
+        pause = 3.0 if i == len(clips) - 1 else 0.55
+        args += ["-f", "lavfi", "-t", str(pause), "-i", "anullsrc=r=24000:cl=mono"]
         filters.append(f"[{input_index}:a]aresample=24000,aformat=channel_layouts=mono[s{input_index}]")
         concat_inputs.append(f"[s{input_index}]")
         input_index += 1
@@ -148,6 +149,19 @@ def _scene_visual(line: str, index: int) -> dict:
     }
 
 
+def _outro_scene(line_count: int, final_line_duration: float) -> dict:
+    """Schedule branding after the final spoken line, not on top of its visual."""
+    return {
+        "id": "outro",
+        "lines": [line_count],
+        "pre": -(final_line_duration + 0.55),
+        "kind": "outro",
+        "title": "أبو محمد تك",
+        "subtitle": "تابعنا للمزيد من التقنية والذكاء الاصطناعي",
+        "headline": False,
+    }
+
+
 def render_project(topic: str, narration: str, mode: str, output_dir: Path) -> Path:
     if mode not in {"motion", "auto"}:
         raise ValueError("المحرك الحالي يعمل بوضع motion فقط؛ لا توجد لقطات إنترنت أو fallback إلى Wan2.2.")
@@ -174,15 +188,11 @@ def render_project(topic: str, narration: str, mode: str, output_dir: Path) -> P
             if scene["kind"] == "big-text":
                 scene.update({"icon": _icon(line), "text": _headline(line, 4)})
             scenes.append(scene)
-        scenes[-1] = {
-            "id": "outro",
-            "lines": [len(lines)],
-            "kind": "outro",
-            "title": "أبو محمد تك",
-            "subtitle": "تابعنا للمزيد من التقنية والذكاء الاصطناعي",
-            "headline": False,
-        }
+        # Preserve the final narrated scene, then append a separate branded outro
+        # during the trailing silence reserved by _make_voice.
+        scenes.append(_outro_scene(len(lines), timing[-1][1] - timing[-1][0]))
         storyboard = {
+            "duration": round(timing[-1][1] + 3.0, 3),
             "meta": {"title": topic, "format": "9:16", "theme": "midnight", "lang": "ar", "fps": 30},
             "audio": "voice.mp3",
             "script": "script.txt",
