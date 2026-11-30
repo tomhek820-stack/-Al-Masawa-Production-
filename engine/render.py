@@ -245,7 +245,7 @@ def render_project(topic: str, narration: str, mode: str, output_dir: Path) -> P
             "scenes": scenes,
         }
         (project / "media-manifest.json").write_text(
-            json.dumps(media_manifest, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8"
+            json.dumps(media_manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )
         (project / "storyboard.json").write_text(
             json.dumps(storyboard, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
@@ -261,10 +261,15 @@ def render_project(topic: str, narration: str, mode: str, output_dir: Path) -> P
         lint_path = project / "build" / "visual-lint.json"
         if lint_path.is_file():
             shutil.copy2(lint_path, output_dir / "visual-lint.json")
+        visual_note = (
+            "original vector/UI motion graphics rendered locally by the vendored MIT Motion Studio runtime"
+            if not media_manifest["generated"] else
+            "original vector/UI motion graphics plus AI-generated images via Cloudflare Workers AI / FLUX.1 schnell (Apache-2.0 model license)"
+        )
         (output_dir / "ATTRIBUTION.txt").write_text(
-            "Visuals: original vector/UI motion graphics rendered locally by the vendored MIT Motion Studio runtime. "
-            "No internet video clips, stock footage, Wikimedia media or downloaded visual assets were used.\n"
-            "This output is motion graphics, not photorealistic AI-generated live-action footage.\n",
+            "Visuals: " + visual_note + "\\n"
+            "No stock footage or third-party video clips were used.\\n"
+            "AI-generated still images, when enabled, are animated locally; this is not AI-generated live-action video.\\n",
             encoding="utf-8",
         )
         report = {
