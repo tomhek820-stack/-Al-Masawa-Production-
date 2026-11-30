@@ -38,3 +38,5 @@
 - visual-lint: passed، 12 عينة، صفر مشكلات.
 - عند عدم تفعيل ALMASAWA_AI_IMAGES بقي media-manifest.enabled=false واستمر الإنتاج دون أي اتصال إلى Cloudflare.
 - MP4: H.264/AAC، 1080×1920، 30fps، 42.568 ثانية.
+
+- مراجعة Wan2.2 الرسمي: ترخيص Apache 2.0، لكن T2V-A14B يحتاج 80GB VRAM؛ لم يتم دمجه لعدم توفر GPU مجاني مناسب.
