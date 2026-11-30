@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -183,9 +184,57 @@ def render_project(topic: str, narration: str, mode: str, output_dir: Path) -> P
             if scene["kind"] == "big-text":
                 scene.update({"icon": _icon(line), "text": _headline(line, 4)})
             scenes.append(scene)
-        # Preserve the final narrated scene, then append a separate branded outro
-        # during the trailing silence reserved by _make_voice.
+        media_manifest = {
+            "enabled": os.environ.get("ALMASAWA_AI_IMAGES", "0") == "1",
+            "provider": "cloudflare-workers-ai",
+            "model": os.environ.get("CLOUDFLARE_IMAGE_MODEL", "@cf/black-forest-labs/flux-1-schnell"),
+            "generated": [],
+            "skipped": [],
+            "failed": [],
+        }
+        if media_manifest["enabled"]:
+            from engine.media.cloudflare_images import credentials_available, generate_image
+            from engine.media.prompts import scene_image_prompt
+
+            if not credentials_available():
+                media_manifest["skipped"].append({"reason": "cloudflare_credentials_missing"})
+            else:
+                assets_dir = project / "assets"
+                assets_dir.mkdir(parents=True, exist_ok=True)
+                try:
+                    image_limit = max(0, min(10, int(os.environ.get("ALMASAWA_AI_IMAGES_MAX", "5"))))
+                except ValueError:
+                    image_limit = 5
+                generated_count = 0
+                for scene in scenes:
+                    if scene.get("id") == "outro":
+                        continue
+                    if generated_count >= image_limit:
+                        media_manifest["skipped"].append({"scene": scene["id"], "reason": "per_run_image_limit"})
+                        continue
+                    meaning = scene.get("semantic", {})
+                    prompt = scene_image_prompt(topic, meaning.get("category", "concept"))
+                    filename = f"{scene['id']}.jpg"
+                    try:
+                        result_image = generate_image(prompt, assets_dir / filename)
+                        if result_image.get("status") == "generated":
+                            scene["art"] = f"assets/{filename}"
+                            scene["art_zoom"] = True
+                            media_manifest["generated"].append({
+                                "scene": scene["id"], "file": filename,
+                                "provider": result_image["provider"], "model": result_image["model"],
+                                "license": result_image["license"], "bytes": result_image["bytes"],
+                            })
+                            generated_count += 1
+                        else:
+                            media_manifest["skipped"].append({"scene": scene["id"], "reason": result_image.get("reason")})
+                    except Exception as exc:
+                        media_manifest["failed"].append({"scene": scene["id"], "error": str(exc)[:300]})
+                        # Quota and authentication failures usually affect all following requests.
+                        if "HTTP 401" in str(exc) or "HTTP 403" in str(exc) or "HTTP 429" in str(exc):
+                            break
         scenes.append(_outro_scene(len(lines), timing[-1][1] - timing[-1][0]))
+
         storyboard = {
             "duration": round(timing[-1][1] + 3.0, 3),
             "meta": {"title": topic, "format": "9:16", "theme": "midnight", "lang": "ar", "fps": 30},
@@ -195,6 +244,9 @@ def render_project(topic: str, narration: str, mode: str, output_dir: Path) -> P
             "captions": {"mode": "karaoke"},
             "scenes": scenes,
         }
+        (project / "media-manifest.json").write_text(
+            json.dumps(media_manifest, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8"
+        )
         (project / "storyboard.json").write_text(
             json.dumps(storyboard, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )
@@ -205,6 +257,7 @@ def render_project(topic: str, narration: str, mode: str, output_dir: Path) -> P
         final = output_dir / "abu-mohammed-tech.mp4"
         shutil.copy2(rendered, final)
         shutil.copy2(project / "storyboard.json", output_dir / "storyboard.json")
+        shutil.copy2(project / "media-manifest.json", output_dir / "media-manifest.json")
         lint_path = project / "build" / "visual-lint.json"
         if lint_path.is_file():
             shutil.copy2(lint_path, output_dir / "visual-lint.json")
@@ -226,6 +279,8 @@ def render_project(topic: str, narration: str, mode: str, output_dir: Path) -> P
             "renderer": "Chromium deterministic timeline + FFmpeg",
             "semantic_scene_plan": [scene.get("semantic", {}) for scene in scenes if scene.get("id") != "outro"],
             "visual_lint": "passed" if json.loads((output_dir / "visual-lint.json").read_text(encoding="utf-8")).get("status") == "passed" else "review_required",
+            "media_generation": media_manifest,
+            "visual_source_policy": "motion_graphics_plus_optional_ai_stills" if media_manifest["generated"] else "original_generated_motion_graphics_only",
             "file": final.name,
         }
         (output_dir / "production-report.json").write_text(
