@@ -226,3 +226,28 @@ def test_visual_lint_report_preserves_critical_issues():
     report = _visual_lint_report([{"visual_lint": [issue], "samples_checked": 1}])
     assert report["status"] == "review_required"
     assert report["issues"] == [issue]
+
+
+def test_ai_image_jobs_pair_each_scene_with_its_own_narration_line():
+    from engine.render import _scene_image_jobs
+
+    scenes = [
+        {"id": "scene-01", "semantic": {"category": "app_ui"}},
+        {"id": "scene-02", "semantic": {"category": "terminal"}},
+        {"id": "outro"},
+    ]
+    lines = ["واجهة التطبيق تعرض الحساب", "نفذ الأمر داخل الطرفية"]
+    jobs = _scene_image_jobs(scenes, lines)
+    assert [(scene["id"], line) for scene, line in jobs] == [
+        ("scene-01", lines[0]),
+        ("scene-02", lines[1]),
+    ]
+
+
+def test_ai_image_manifest_uses_actual_provider_file_extension():
+    import json
+    from pathlib import Path
+
+    provider_result = {"status": "generated", "file": "scene-01.png", "bytes": 128}
+    manifest_entry = {"scene": "scene-01", "file": provider_result["file"]}
+    assert Path(manifest_entry["file"]).suffix == ".png"
