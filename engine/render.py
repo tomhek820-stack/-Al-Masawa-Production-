@@ -116,7 +116,7 @@ def _scene_visual(line: str, index: int, semantic: dict | None = None) -> dict:
     if category == "app_ui":
         return {**base, "kind": "app-ui", "appTitle": "واجهة التطبيق", "primary": "الخدمة تعمل",
                 "items": [{"text": "لوحة التحكم", "icon": "chart"}, {"text": "الإعدادات", "icon": "gear"},
-                          {"text": "الحساب", "icon": "user"}]}
+                          {"text": "الحساب", "icon": "person"}]}
     if category == "terminal":
         return {**base, "kind": "terminal", "lines": [
             {"t": "$ zoro --inspect", "color": "c2"}, {"t": "جاري تحليل الأمر..."},
@@ -136,7 +136,7 @@ def _scene_visual(line: str, index: int, semantic: dict | None = None) -> dict:
         return {**base, "kind": "orbit", "items": ["globe", "wifi", "cloud", "shield"]}
     if category == "ai_model":
         return {**base, "kind": "chips", "items": [
-            {"text": "بيانات التدريب", "icon": "folder"}, {"text": "تحليل الأنماط", "icon": "brain"},
+            {"text": "بيانات التدريب", "icon": "folder"}, {"text": "تحليل الأنماط", "icon": "chip"},
             {"text": "تحسين النموذج", "icon": "chart"}]}
     return {**base, "kind": "orbit", "items": ["chip", "code", "chart", "shield"], "radius": 300}
 
@@ -205,6 +205,9 @@ def render_project(topic: str, narration: str, mode: str, output_dir: Path) -> P
         final = output_dir / "abu-mohammed-tech.mp4"
         shutil.copy2(rendered, final)
         shutil.copy2(project / "storyboard.json", output_dir / "storyboard.json")
+        lint_path = project / "build" / "visual-lint.json"
+        if lint_path.is_file():
+            shutil.copy2(lint_path, output_dir / "visual-lint.json")
         (output_dir / "ATTRIBUTION.txt").write_text(
             "Visuals: original vector/UI motion graphics rendered locally by the vendored MIT Motion Studio runtime. "
             "No internet video clips, stock footage, Wikimedia media or downloaded visual assets were used.\n"
@@ -221,6 +224,8 @@ def render_project(topic: str, narration: str, mode: str, output_dir: Path) -> P
             "resolution": "1080x1920",
             "fps": 30,
             "renderer": "Chromium deterministic timeline + FFmpeg",
+            "semantic_scene_plan": [scene.get("semantic", {}) for scene in scenes if scene.get("id") != "outro"],
+            "visual_lint": "passed" if json.loads((output_dir / "visual-lint.json").read_text(encoding="utf-8")).get("status") == "passed" else "review_required",
             "file": final.name,
         }
         (output_dir / "production-report.json").write_text(
