@@ -149,3 +149,44 @@ def test_semantic_tie_breaker_avoids_reusing_a_previous_macro():
     result = classify_scene(line, 5, {"chips"})
     assert result["category"] == "data"
     assert result["macro"] == "data"
+
+
+def test_cloudflare_image_provider_skips_without_credentials(tmp_path):
+    from engine.media.cloudflare_images import generate_image
+
+    result = generate_image("cinematic technology scene", tmp_path / "scene.jpg", env={})
+    assert result == {"status": "skipped", "reason": "cloudflare_credentials_missing"}
+    assert not (tmp_path / "scene.jpg").exists()
+
+
+def test_cloudflare_image_provider_decodes_and_saves_png(tmp_path):
+    import base64
+    import io
+    import json
+    from unittest.mock import patch
+    from engine.media.cloudflare_images import generate_image
+
+    # Minimal valid PNG signature + bytes; file format validation is signature-based.
+    png = b"\\x89PNG\\r\\n\\x1a\\n" + b"test-image"
+    response_body = json.dumps({"result": {"image": base64.b64encode(png).decode("ascii")}}).encode()
+    class FakeResponse:
+        def __enter__(self): return self
+        def __exit__(self, *args): return False
+        def read(self): return response_body
+
+    env = {"CLOUDFLARE_ACCOUNT_ID": "account", "CLOUDFLARE_API_TOKEN": "secret"}
+    with patch("engine.media.cloudflare_images.urlopen", return_value=FakeResponse()):
+        result = generate_image("cinematic technology scene", tmp_path / "scene.jpg", env=env)
+
+    assert result["status"] == "generated"
+    assert result["file"] == "scene.png"
+    assert (tmp_path / "scene.png").read_bytes() == png
+
+
+def test_scene_image_prompts_are_text_free_and_category_specific():
+    from engine.media.prompts import scene_image_prompt
+
+    prompt = scene_image_prompt("AI systems learn from mistakes", "terminal")
+    assert "terminal" in prompt.lower()
+    assert "No readable text" in prompt
+    assert "No watermark" in prompt
