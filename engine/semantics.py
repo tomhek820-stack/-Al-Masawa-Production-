@@ -10,6 +10,8 @@ _RULES = {
  "data": ("data", ("البيانات","بيانات","رسم بياني","مخطط","إحصاء","نسبة","معدل","قياس","مؤشر","أرقام","تحليل","data","chart","graph","statistics","metric","percentage","analytics")),
  "network": ("orbit", ("شبكة","اتصال","إنترنت","انترنت","خادم","سيرفر","سحابة","نطاق","dns","network","internet","server","cloud","connection","wifi")),
  "security": ("steps", ("حماية","أمان","خصوصية","كلمة مرور","تشفير","اختراق","هجوم","تهديد","ثغرة","security","privacy","password","encryption","attack","vulnerability","malware")),
+ "bias": ("steps", ("منحاز","انحياز","خاطئة","تحيز","bias","biased")),
+
  "comparison": ("pipeline", ("مقارنة","يقارن","الفرق بين","بدلا من","بدلاً من","على عكس","النتيجة الحقيقية","قبل وبعد","compare","versus","vs.","difference")),
  "workflow": ("steps", ("خطوات","الخطوة","أولا","أولاً","ثانيا","ثانياً","بعدها","ثم","عملية","مرحلة","workflow","process","step by step")),
  "ai_model": ("chips", ("الذكاء الاصطناعي","تعلم الآلة","تعلم النموذج","النموذج","تدريب","خوارزمية","شبكة عصبية","ذكاء اصطناعي","artificial intelligence","machine learning","model","training","algorithm","neural")),
