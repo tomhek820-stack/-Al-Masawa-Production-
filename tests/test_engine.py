@@ -128,3 +128,31 @@ def test_semantic_scene_visuals_select_specialized_macros():
     assert _scene_visual("اكتب أمر في الطرفية لتشغيل كود Python", 2)["kind"] == "terminal"
     assert _scene_visual("افحص الهاتف والمعالج والبطارية", 3)["kind"] == "device"
     assert _scene_visual("يعرض الرسم البياني نسبة الدقة ومعدل التحسن", 4)["kind"] == "data"
+
+
+def test_semantic_classifier_normalizes_diacritics_and_avoids_duplicate_substring_scores():
+    from engine.semantics import classify_scene
+
+    result = classify_scene("اِفْتَحْ واجهةَ التطبيق")
+    assert result["category"] == "app_ui"
+    # The specific phrase wins without also double-counting the generic word "تطبيق".
+    assert result["evidence"].count("واجهة التطبيق") == 1
+
+
+def test_semantic_classifier_uses_previous_category_to_break_ties():
+    from engine.semantics import classify_scene
+
+    first = classify_scene("خطوات حماية البيانات", index=0)
+    second = classify_scene("خطوات حماية البيانات", index=0, previous=first["category"])
+    assert first["category"] != second["category"]
+
+
+def test_semantic_scene_visuals_attach_auditable_semantic_metadata():
+    from engine.render import _scene_visual
+    from engine.semantics import classify_scene
+
+    meaning = classify_scene("افتح واجهة التطبيق")
+    visual = _scene_visual("افتح واجهة التطبيق", 1, meaning)
+    assert visual["kind"] == "app-ui"
+    assert visual["semantic"]["category"] == "app_ui"
+    assert visual["semantic"]["evidence"]
