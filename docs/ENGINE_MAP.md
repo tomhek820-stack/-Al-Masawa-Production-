@@ -7,7 +7,7 @@
 4. engine.render يولد صوت Edge TTS سطراً بسطر ويحسب التوقيت الفعلي ثم ينشئ Storyboard.
 5. vendor/motion_studio/engine/project.py يقرأ المشروع والثيم والأصول والتوقيت.
 6. runtime/main.js يوزع المشاهد على الخط الزمني والعناوين والترجمة، ويختار ملف حركة كاميرا وانتقالاً موجهاً دلالياً لكل مشهد، ويطبق parallax على طبقات عمق عناصر المشهد، ويرسم خلفية Canvas بثلاث طبقات جسيمات حتمية.
-7. runtime/macros.js يحول أنواع المشاهد إلى عناصر، وruntime/elements.js يرسم العناصر ويحركها.
+7. runtime/macros.js يحول أنواع المشاهد إلى عناصر، وruntime/elements.js يرسم العناصر ويحركها. ماكرو network-flow يربط مراحل النظام بمسارات بيانات وحزم متحركة متزامنة مع cues.
 8. Playwright يلتقط الإطارات، وFFmpeg يجمعها مع الصوت إلى H.264/AAC.
 9. runtime/main.js::__lint يفحص عينات المشاهد، ويكتب محرك الرندر visual-lint.json. التداخلات الحرجة توقف الإنتاج.
 10. عند تفعيل ALMASAWA_AI_IMAGES=1، يستخدم engine/media/cloudflare_images.py وengine/media/prompts.py لتوليد صور اختيارية، ثم يضيفها إلى assets ويحرّكها runtime/macros.js؛ media-manifest.json يسجل المزود والنموذج والترخيص والنتيجة.
