@@ -29,3 +29,9 @@ window.ENG.build({type:'card',depth:'far'},root,explicit);
 assert.equal(explicit.depthNodes[0].depth,'far','explicit depth must override defaults');
 assert.throws(()=>window.ENG.build({type:'card',depth:'invalid'},root,{g:root,depthNodes:[],upd:[],start:0,end:10}),/عمق عنصر غير معروف/);
 console.log('scene element depth parallax tests passed');
+
+const runtime=fs.readFileSync('vendor/motion_studio/runtime/main.js','utf8');
+assert.ok(runtime.includes('sc.depthNodes=[]'),'each scene must own an independent depth layer registry');
+assert.ok(runtime.includes('sc.depthNodes.forEach(layer=>{const d=ENG.util.depthParallax(layer.depth,camera);'),'depth layers must follow the scene camera');
+assert.ok(runtime.indexOf("const TOP=mk(root,'');")<runtime.indexOf('const scenes=raw.map'),'titles and captions must be constructed outside scene depth wrappers');
+console.log('scene depth runtime integration checks passed');
