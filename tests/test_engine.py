@@ -171,9 +171,10 @@ def test_cloudflare_image_provider_decodes_and_saves_png(tmp_path):
     def chunk(kind, data):
         return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xffffffff)
 
-    png = (b"\\x89PNG\\r\\n\\x1a\\n"
+    signature = bytes([137]) + b"PNG" + bytes([13, 10, 26, 10])
+    png = (signature
            + chunk(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, 6, 0, 0, 0))
-           + chunk(b"IDAT", zlib.compress(b"\\x00\\xff\\x00\\x00\\xff"))
+           + chunk(b"IDAT", zlib.compress(bytes([0, 255, 0, 0, 255])))
            + chunk(b"IEND", b""))
     response_body = json.dumps({"result": {"image": base64.b64encode(png).decode("ascii")}}).encode()
 
