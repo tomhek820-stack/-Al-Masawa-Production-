@@ -209,13 +209,13 @@ def test_visual_lint_sample_count_uses_real_eligible_samples():
     long_scene = {"start": 0.0, "end": 4.0}
     short_scene = {"start": 5.0, "end": 5.2}
     assert _lint_samples(long_scene) == [0.9, 3.65]
-    assert _lint_samples(short_scene) == []
+    assert _lint_samples(short_scene) == [5.1]
     report = _visual_lint_report([
         {"visual_lint": [], "samples_checked": 2},
-        {"visual_lint": [], "samples_checked": 0},
+        {"visual_lint": [], "samples_checked": 1},
     ])
     assert report["status"] == "passed"
-    assert report["samples_checked"] == 2
+    assert report["samples_checked"] == 3
     assert report["issue_count"] == 0
 
 
