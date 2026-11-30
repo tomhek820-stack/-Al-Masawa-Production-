@@ -149,11 +149,7 @@ def _scene_image_jobs(scenes: list[dict], narration_lines: list[str]) -> list[tu
         raise ValueError(
             f"Scene/narration mismatch: {len(narrated_scenes)} scenes for {len(narration_lines)} lines"
         )
-    return [
-        (scene, line)
-        for scene, line in zip(scenes, narration_lines)
-        if scene.get("id") != "outro"
-    ]
+    return list(zip(narrated_scenes, narration_lines))
 
 
 def _outro_scene(line_count: int, final_line_duration: float) -> dict:
