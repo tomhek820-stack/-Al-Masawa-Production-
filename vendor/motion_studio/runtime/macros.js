@@ -60,4 +60,19 @@ M.outro=s=>[{type:'glow',color:'c1',size:760,strength:.3,y:-30,in:'fade'},
  ...(s.title?[{type:'text',text:s.title,size:68,y:-20,at:'S+0.35',in:'slide-up',w:940}]:[]),
  ...(s.subtitle?[{type:'text',text:s.subtitle,size:36,color:'mu',y:105,at:'S+0.7',in:'fade',w:900}]:[]),
  {type:'burst',color:'c3',y:-20,at:'S+0.3'}];
-})();
+
+/* Optional original AI stills are a backdrop layer; existing scene macros remain the foreground. */
+const withArt = render => s => {
+ const elements = render(s) || [];
+ if (!s.art) return elements;
+ return [{
+  type:'image',src:s.art,w:860,h:650,y:-55,opacity:.36,
+  at:'S+0.12',in:'fade',out:'fade',
+  zoom:{from:1.02,to:1.14},zoomUntil:'E-0.35',
+  loop:{name:'float',amp:7,speed:1.15}
+ },...elements];
+};
+['compare','pipeline','chips','steps','orbit','app-ui','terminal','device','data'].forEach(k=>{
+ if(M[k]) M[k]=withArt(M[k]);
+});
+\n})();
