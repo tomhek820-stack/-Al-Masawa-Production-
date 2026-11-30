@@ -52,6 +52,7 @@ jobs:
           node tests/test_runtime_macros.js
           node tests/test_camera_motion.js
           node tests/test_depth_particles.js
+          node tests/test_scene_transitions.js
 
   produce:
     name: Render Arabic short
