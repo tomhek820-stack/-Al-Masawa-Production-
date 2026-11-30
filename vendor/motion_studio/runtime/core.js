@@ -66,6 +66,11 @@ const cameraMotion=(progress,zoom=0.025,drift=8,style='push',direction=1)=>{
  if(style==='float')return{scale:1+zoom*.35*wave,x:Math.sin(p*2*Math.PI)*drift*.7,y:wave*drift};
  return{scale:1+zoom*e,x:0,y:wave*drift};
 };
+const depthParallax=(depth,camera={})=>{
+ const factors={far:.55,mid:.9,near:1.25},f=factors[depth]??factors.mid;
+ const zoom=(Number(camera.scale)||1)-1;
+ return{x:(Number(camera.x)||0)*(f-1),y:(Number(camera.y)||0)*(f-1),scale:1+zoom*(f-1)};
+};
 const sceneTransition=(progress,style='wipe-left')=>{
  const p=cl(progress),v=(100*(1-E.io(p))).toFixed(2)+'%';
  if(p>=1)return'inset(0)';
@@ -83,11 +88,20 @@ const depthParticle=(index,t,width,height,layer=0)=>{
  const y=((by*height+t*height*speed)%(height+24)+height+24)%(height+24)-12;
  return{x,y,radius:[.9,1.55,2.35][z],alpha:[.10,.16,.22][z]*(.72+.28*Math.sin(t*.8+seed)),layer:z};
 };
-Object.assign(ENG.util,{cl,E,P,lerp,mk,col,alpha,T,cue,TS,WORDS,WT,strip,Z,cameraMotion,depthParticle,sceneTransition});
+Object.assign(ENG.util,{cl,E,P,lerp,mk,col,alpha,T,cue,TS,WORDS,WT,strip,Z,cameraMotion,depthParticle,sceneTransition,depthParallax});
 /* ---- element construction: wraps every element with entrance / exit / loop animation ---- */
 function build(spec,parent,sc){
  const def=ENG.els[spec.type];if(!def)throw new Error('نوع عنصر غير معروف: "'+spec.type+'"');
- const r=def.build(spec,parent,sc)||{};const node=r.node;
+ const defaults={image:'far',phone:'mid',card:'mid',terminal:'mid',code:'mid',orb:'near',icon:'near',stamp:'near',burst:'near',highlight:'near'};
+ const depth=spec.depth===false?null:(spec.depth||defaults[spec.type]||null);
+ let elementParent=parent,depthNode=null;
+ if(depth&&parent===sc.g){
+  if(!['far','mid','near'].includes(depth))throw new Error('عمق عنصر غير معروف: '+depth);
+  depthNode=mk(parent,'',{position:'absolute',left:'50%',top:'50%',width:'0',height:'0',transformOrigin:'center center',pointerEvents:'none'});
+  elementParent=depthNode;
+  sc.depthNodes.push({node:depthNode,depth});
+ }
+ const r=def.build(spec,elementParent,sc)||{};const node=r.node;
  const at=cue(spec.at,sc,0)+(spec.delay||0),dur=spec.dur??def.dur??.5;
  const inA=spec.in||def.in||'pop',outA=spec.out||'fade';
  if(!AI[inA])throw new Error('حركة دخول غير معروفة: '+inA);if(!AO[outA])throw new Error('حركة خروج غير معروفة: '+outA);
