@@ -82,6 +82,10 @@ def generate_image(
         raise ImageProviderUnavailable("Cloudflare returned an unsupported image format")
 
     output_path = Path(output_path)
+    if image_bytes.startswith(b"\\x89PNG\\r\\n\\x1a\\n"):
+        output_path = output_path.with_suffix(".png")
+    else:
+        output_path = output_path.with_suffix(".jpg")
     output_path.parent.mkdir(parents=True, exist_ok=True)
     temporary = output_path.with_suffix(output_path.suffix + ".tmp")
     temporary.write_bytes(image_bytes)
