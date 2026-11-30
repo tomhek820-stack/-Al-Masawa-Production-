@@ -54,6 +54,7 @@ jobs:
           node tests/test_depth_particles.js
           node tests/test_scene_transitions.js
           node tests/test_scene_depth.js
+          node tests/test_data_flow.js
 
   produce:
     name: Render Arabic short
