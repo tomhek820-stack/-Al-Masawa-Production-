@@ -44,8 +44,11 @@ jobs:
       - run: python -m pytest -q
       - name: Validate browser runtime JavaScript
         run: |
+          node --check vendor/motion_studio/runtime/core.js
+          node --check vendor/motion_studio/runtime/elements.js
+          node --check vendor/motion_studio/runtime/icons.js
           node --check vendor/motion_studio/runtime/macros.js
-          node --check vendor/motion_studio/engine/render.py 2>/dev/null || true
+          node --check vendor/motion_studio/runtime/main.js
 
   produce:
     name: Render Arabic short
