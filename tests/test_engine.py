@@ -201,3 +201,28 @@ def test_scene_image_prompts_are_text_free_and_category_specific():
     assert "terminal" in prompt.lower()
     assert "No readable text" in prompt
     assert "no watermark" in prompt.lower()
+
+
+def test_visual_lint_sample_count_uses_real_eligible_samples():
+    from vendor.motion_studio.engine.render import _lint_samples, _visual_lint_report
+
+    long_scene = {"start": 0.0, "end": 4.0}
+    short_scene = {"start": 5.0, "end": 5.2}
+    assert _lint_samples(long_scene) == [0.9, 3.65]
+    assert _lint_samples(short_scene) == []
+    report = _visual_lint_report([
+        {"visual_lint": [], "samples_checked": 2},
+        {"visual_lint": [], "samples_checked": 0},
+    ])
+    assert report["status"] == "passed"
+    assert report["samples_checked"] == 2
+    assert report["issue_count"] == 0
+
+
+def test_visual_lint_report_preserves_critical_issues():
+    from vendor.motion_studio.engine.render import _visual_lint_report
+
+    issue = {"scene": "scene-02", "issue": "خارج حدود الإطار"}
+    report = _visual_lint_report([{"visual_lint": [issue], "samples_checked": 1}])
+    assert report["status"] == "review_required"
+    assert report["issues"] == [issue]
