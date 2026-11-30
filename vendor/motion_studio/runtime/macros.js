@@ -10,8 +10,10 @@ M.pipeline=s=>[{type:'list',mode:'pipeline',items:s.items,at:s.at||'S+0.2',stagg
 M.chips=s=>[{type:'list',mode:'chips',items:s.items,at:s.at||'S+0.2',stagger:s.stagger,y:s.y||0}];
 M.compare=s=>{const bad=s.bad||{},good=s.good||{};
  const card=(o,y,c)=>({type:'card',w:780,h:300,y,radius:56,at:o.at,children:[{type:'icon',name:o.icon||'x',size:110,color:c,y:-50,in:'none'},{type:'text',text:o.text||'',size:50,y:80,in:'none'}]});
- return[card({...bad,at:bad.at||'S+0.1'},-210,'c3'),{type:'shape',w:780,h:300,y:-210,radius:56,fill:'bg1',opacity:.55,at:s.strikeAt||'S+1',in:'fade'},{type:'stamp',kind:'x',size:300,y:-210,at:s.strikeAt||'S+1'},
-  card({...good,at:good.at||'S+2'},190,'c2'),{type:'stamp',kind:'check',size:110,x:RTL?250:-250,y:190,at:good.at||'S+2'}];};
+ return[card({...bad,at:bad.at||'S+0.1'},-210,'c3'),{type:'shape',w:780,h:300,y:-210,radius:56,fill:'bg1',opacity:.55,at:s.strikeAt||'S+1',in:'fade'},
+  /* Keep the rejection mark on the icon zone; a full-card stamp obscures the explanatory label. */
+  {type:'stamp',kind:'x',size:150,y:-260,at:s.strikeAt||'S+1'},
+  card({...good,at:good.at||'S+2'},190,'c2'),{type:'stamp',kind:'check',size:90,x:RTL?250:-250,y:140,at:good.at||'S+2'}];};
 M.roadmap=s=>{const it=s.items||[],n=it.length,sp=n>1?Math.min(320,760/(n-1)):0,span=(n-1)*sp,out=[];
  const xs=it.map((_,i)=>(RTL?1:-1)*(span/2-i*sp));
  for(let i=0;i<n-1;i++)out.push({type:'line',from:[xs[i],0],to:[xs[i+1],0],color:it[i+1].color||'c1',at:it[i+1].at?`${it[i+1].at}-0.5`:`S+${i+1}`,dur:.6});
