@@ -50,7 +50,7 @@ jobs:
           node --check vendor/motion_studio/runtime/macros.js
           node --check vendor/motion_studio/runtime/main.js
           node tests/test_runtime_macros.js
-          node tests/test_camera_motion.js
+          node tests/test_camera_motion.js\n          node tests/test_depth_particles.js
 
   produce:
     name: Render Arabic short
