@@ -119,3 +119,12 @@ def test_semantic_classifier_exposes_evidence_and_fallback():
     fallback = classify_scene("حكاية عن فكرة جديدة")
     assert fallback["category"] == "concept"
     assert fallback["reason"] == "no_dictionary_evidence"
+
+
+def test_semantic_scene_visuals_select_specialized_macros():
+    from engine.render import _scene_visual
+
+    assert _scene_visual("افتح واجهة التطبيق واضغط زر الدخول", 1)["kind"] == "app-ui"
+    assert _scene_visual("اكتب أمر في الطرفية لتشغيل كود Python", 2)["kind"] == "terminal"
+    assert _scene_visual("افحص الهاتف والمعالج والبطارية", 3)["kind"] == "device"
+    assert _scene_visual("يعرض الرسم البياني نسبة الدقة ومعدل التحسن", 4)["kind"] == "data"
