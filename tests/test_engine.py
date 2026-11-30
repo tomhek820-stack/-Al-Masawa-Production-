@@ -180,6 +180,8 @@ def test_cloudflare_image_provider_decodes_and_saves_png(tmp_path):
     assert result["status"] == "generated"
     assert result["file"] == "scene.png"
     assert (tmp_path / "scene.png").read_bytes() == png
+    assets, _, _ = scan_assets(tmp_path)
+    assert "assets/scene.png" in assets
 
 
 def test_scene_image_prompts_are_text_free_and_category_specific():
