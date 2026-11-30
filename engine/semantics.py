@@ -29,7 +29,11 @@ def classify_scene(text: str, index: int = 0, previous: str | None = None) -> di
     value = normalize(text)
     scored = []
     for category, (macro, terms) in _RULES.items():
-        matches = [term for term in terms if normalize(term) in value]
+        raw_matches = [term for term in terms if normalize(term) in value]
+        # Avoid counting a generic substring twice when a longer phrase already matched.
+        matches = [term for term in raw_matches if not any(
+            term != other and normalize(term) in normalize(other) for other in raw_matches
+        )]
         score = sum(3 if len(term.split()) > 1 else 1 for term in matches)
         if score:
             scored.append((score, category, macro, matches))
