@@ -15,3 +15,5 @@ assert.equal(transition(-1,'wipe-left'),transition(0,'wipe-left'),'progress must
 assert.equal(transition(2,'wipe-right'),'inset(0)','progress must clamp at one');
 assert.equal(transition(.5,'unknown'),transition(.5,'wipe-left'),'unknown style must use safe default');
 console.log('cinematic scene transition tests passed');
+
+// Production-render gate: verify these masks before publishing the preview artifact.
